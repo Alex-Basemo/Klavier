@@ -3,7 +3,7 @@
 // ---------- Falsche Noten korrigieren ----------
 // Nur auf Wunsch über das Zahnrad und nur bei selbst hinzugefügten Liedern. Geändert wird die
 // gewählte Version. Jede Änderung ist sofort gespeichert.
-let korrektur = null; // { vorher: Einstellungen, mikrofon, stand: ältere Fassungen, geaendert, wahl: { klang, ton } }
+let korrektur = null; // { vorher: Einstellungen, mikrofon, stand: ältere Fassungen, geaendert, wahl: { klang, ton } oder { pause }, meldung }
 
 const korrigierbar = () => Boolean(stueck && [...ordnerLieder, ...eigeneLieder].some((l) => l.id === stueck.id));
 
@@ -85,7 +85,7 @@ function tonKette({ klang, ton }) {
   }
 }
 
-// Der Notenkopf, der dem Finger am nächsten ist
+// Der Notenkopf oder die Pause, die dem Finger am nächsten ist
 function korrekturAntippen(pixelX, pixelY) {
   const rahmen = $("system").getScreenCTM();
   const x = (pixelX - rahmen.e) / rahmen.a - jetztX + ansicht;
@@ -98,13 +98,24 @@ function korrekturAntippen(pixelX, pixelY) {
       if (abstand * rahmen.a < 30 && (!beste || abstand < beste.abstand)) beste = { klang, ton, abstand };
     }
   }
-  korrekturWaehlen(beste && tonKette(beste)[0]);
+  for (const pause of blatt.pausen) {
+    const halb = pause.wert >= 2 ? 3 : 12; // das Zeichen ist höher als ein Notenkopf
+    const abstand = Math.hypot(pause.x - x, Math.max(0, Math.abs(pause.y - y) - halb));
+    if (abstand * rahmen.a < 30 && (!beste || abstand < beste.abstand)) beste = { pause, abstand };
+  }
+  korrekturWaehlen(beste && (beste.pause ? { pause: beste.pause } : tonKette(beste)[0]));
 }
 
 function korrekturWaehlen(wahl) {
   korrektur.wahl = wahl;
-  if (wahl) tonStarten(wahl.ton.midi)(audio ? audio.currentTime + 0.6 : 0);
+  korrektur.meldung = "";
+  korrekturAnspielen();
   korrekturZeigen();
+}
+
+function korrekturAnspielen() {
+  const ton = korrektur.wahl?.ton;
+  if (ton) tonStarten(ton.midi)(audio ? audio.currentTime + 0.6 : 0);
 }
 
 const fragliche = () => stueck.vorlage.klaenge.flatMap((klang) => klang.toene.filter((t) => t.unsicher && !t.gebunden).map((ton) => ({ klang, ton })));
@@ -113,7 +124,7 @@ function naechsteFrage() {
   const liste = fragliche();
   if (!liste.length) return korrekturWaehlen(null);
   const { wahl } = korrektur;
-  const ab = wahl ? wahl.klang.beginn : schritte[schrittNr].beginn - 1;
+  const ab = wahl ? (wahl.klang || wahl.pause).beginn : schritte[schrittNr].beginn - 1;
   const neu = liste.find((f) => f.klang.beginn > ab + FAST) || liste[0];
   korrekturStelle(neu.klang.beginn);
   korrekturWaehlen(neu);
@@ -121,28 +132,37 @@ function naechsteFrage() {
 
 // ---------- Anzeigen ----------
 function korrekturMarkieren() {
+  const { wahl } = korrektur;
+  const farbe = 'fill="#1a6fc9" fill-opacity=".14" stroke="#1a6fc9" stroke-width="2"';
+  const pause = wahl?.pause;
+  const halb = pause?.wert >= 2 ? 9 : 19;
   $("auswahlband").innerHTML = "";
-  $("griffe").innerHTML = korrektur.wahl ? tonKette(korrektur.wahl).map(({ klang, ton }) =>
-    `<circle cx="${ton.x}" cy="${klang.y(ton.stufe)}" r="10.5" fill="#1a6fc9" fill-opacity=".14" stroke="#1a6fc9" stroke-width="2"/>`).join("") : "";
+  $("griffe").innerHTML = !wahl ? "" : pause
+    ? `<rect x="${pause.x - 12}" y="${pause.y - halb}" width="24" height="${2 * halb}" rx="9" ${farbe}/>`
+    : tonKette(wahl).map(({ klang, ton }) => `<circle cx="${ton.x}" cy="${klang.y(ton.stufe)}" r="10.5" ${farbe}/>`).join("");
 }
 
 function korrekturZeigen() {
   const { wahl, stand } = korrektur;
   korrekturMarkieren();
-  ausschnittZeigen(wahl ? [wahl.ton.midi] : []);
+  ausschnittZeigen(wahl?.ton ? [wahl.ton.midi] : []);
   const offen = fragliche().length;
-  for (const id of ["ton-tiefer", "ton-hoeher", "ton-dazu", "ton-weg"]) $(id).disabled = !wahl;
+  for (const id of ["ton-tiefer", "ton-hoeher"]) $(id).disabled = !wahl?.ton;
+  for (const id of ["ton-dazu", "ton-weg"]) $(id).disabled = !wahl;
   $("ton-zurueck").disabled = !stand.length;
-  $("ton-frage").textContent = wahl?.ton.unsicher ? "Stimmt so" : "Nächstes ?";
+  $("ton-frage").textContent = wahl?.ton?.unsicher ? "Stimmt so" : "Nächstes ?";
   $("ton-frage").disabled = !offen;
   korrekturMelden();
 }
 
 function korrekturMelden() {
-  const { wahl } = korrektur;
-  if (wahl) return melden(`${tonNamen([wahl.ton])}, ${wahl.klang.hand === "links" ? "linke" : "rechte"} Hand`);
+  const { wahl, meldung } = korrektur;
+  if (meldung) return melden(meldung);
+  const pausenname = ({ ganz, wert }) => (ganz ? "Pause für den ganzen Takt"
+    : { 4: "Ganze Pause", 2: "Halbe Pause", 1: "Viertelpause", 0.5: "Achtelpause", 0.25: "Sechzehntelpause" }[wert] || "Pause");
+  if (wahl) return melden(`${wahl.pause ? pausenname(wahl.pause) : tonNamen([wahl.ton])}, ${(wahl.klang || wahl.pause).hand === "links" ? "linke" : "rechte"} Hand`);
   const offen = fragliche().length;
-  melden(offen ? `Tippe auf eine Note. ${offen === 1 ? "Eine ist" : `${offen} sind`} noch unsicher.` : "Tippe auf eine Note, um sie zu ändern.");
+  melden(offen ? `Tippe auf eine Note. ${offen === 1 ? "Eine ist" : `${offen} sind`} noch unsicher.` : "Tippe auf eine Note oder Pause, um sie zu ändern.");
 }
 
 // ---------- Ändern ----------
@@ -164,13 +184,14 @@ function korrekturAendern(tun) {
   anhoerenStoppen("hier");
   if (zug) zugBeenden();
   const davor = korrekturPacken();
+  korrektur.meldung = "";
   const wahl = tun();
   if (wahl === false) return;
-  korrektur.stand.push(davor.klaenge);
+  korrektur.stand.push(davor);
   korrektur.geaendert = true;
   korrektur.wahl = wahl;
   korrekturNeuZeichnen();
-  if (wahl) tonStarten(wahl.ton.midi)(audio ? audio.currentTime + 0.6 : 0);
+  korrekturAnspielen();
   korrekturZeigen();
   korrekturUebernehmen(korrekturPacken());
 }
@@ -186,6 +207,66 @@ function korrekturNeuZeichnen() {
 }
 
 const nachHoehe = (toene) => toene.sort((a, b) => a.midi - b.midi);
+const nachZeit = (klaenge) => klaenge.sort((a, b) => a.beginn - b.beginn || (a.hand === b.hand ? 0 : a.hand < b.hand ? 1 : -1)); // zwei Stimmen einer Hand behalten ihre Reihenfolge
+
+// Diese Teile des Lieds gibt es in stueck und in der Vorlage
+const korrekturSetzen = (teile) => { for (const ziel of [stueck, stueck.vorlage]) Object.assign(ziel, teile); };
+
+// Beim Umwandeln aus PDF ragt oft eine falsche Note oder Pause über das Taktende. Ist sie weg, wird
+// der Takt wieder so lang, wie es die Taktart sagt, und alles danach rückt nach. Die Lücke, die nur
+// durch die Überlänge da war, verschwindet damit in beiden Händen
+function taktKuerzen(nr) {
+  const { takte, klaenge, pedal, ohnePause = [] } = stueck.vorlage;
+  const t = takte[nr];
+  const soll = runden(Math.max((t.zaehler * 4) / t.nenner, ...klaenge.filter((k) => k.takt === nr).map((k) => k.beginn + k.dauer - t.beginn)));
+  const weg = runden(t.dauer - soll);
+  if (weg <= FAST) return;
+  const ende = runden(t.beginn + soll);
+  const neu = (zeit) => (zeit > ende ? runden(Math.max(ende, zeit - weg)) : zeit);
+  for (const k of klaenge) if (k.takt > nr) k.beginn = neu(k.beginn);
+  korrekturSetzen({
+    takte: takte.map((x, i) => (i < nr ? x : i === nr ? { ...x, dauer: soll } : { ...x, beginn: neu(x.beginn) })),
+    pedal: pedal.map((p) => ({ von: neu(p.von), bis: neu(p.bis) })).filter((p) => p.bis > p.von),
+    ohnePause: ohnePause.filter((o) => o[0] !== nr || o[2] < soll - FAST),
+  });
+  korrektur.meldung = `Erledigt. Takt ${nr + 1} war zu lang und hat jetzt wieder die richtige Länge.`;
+}
+
+// Hat nur diese Hand zu viel im Takt, rückt nach, was nach der Pause noch kommt. Sonst verschwindet
+// nur das Zeichen, auch in freien Stücken ohne Taktstriche: Da sind beide Hände länger als die Taktart
+function pauseEntfernen({ hand, takt, beginn, dauer }) {
+  const { vorlage } = stueck;
+  const t = vorlage.takte[takt];
+  const links = hand === "links" ? 1 : 0;
+  const ab = runden(beginn - t.beginn);
+  const voll = (t.zaehler * 4) / t.nenner;
+  const imTakt = vorlage.klaenge.filter((k) => k.takt === takt);
+  const danach = imTakt.filter((k) => k.hand === hand && k.beginn > beginn);
+  const nurHier = imTakt.every((k) => k.hand === hand || k.beginn + k.dauer <= t.beginn + voll + FAST);
+  const weg = danach.length && nurHier ? runden(Math.min(dauer, Math.max(0, t.dauer - voll))) : 0;
+  for (const k of danach) k.beginn = runden(k.beginn - weg);
+  nachZeit(vorlage.klaenge);
+  const ohnePause = (vorlage.ohnePause || []).map((o) => (o[0] === takt && o[1] === links && o[2] > ab ? [takt, links, runden(o[2] - weg), runden(o[3] - weg)] : o));
+  if (dauer - weg > FAST) ohnePause.push([takt, links, ab, runden(ab + dauer - weg)]);
+  korrekturSetzen({ ohnePause });
+  taktKuerzen(takt);
+  bindungenPruefen(vorlage.klaenge);
+  return null;
+}
+
+// Fehlt an dieser Stelle eine Note, kommt sie in der Länge der Pause. Die Höhe ist erst einmal die
+// der Nachbarnote
+function pauseErsetzen({ hand, takt, beginn, dauer }) {
+  const { vorlage } = stueck;
+  const eigene = vorlage.klaenge.filter((k) => k.hand === hand);
+  const nachbar = eigene.filter((k) => k.beginn < beginn).pop() || eigene[0];
+  const { midi, stufe } = nachbar ? nachbar.toene[nachbar.toene.length - 1] : tonSchreiben(hand === "links" ? MITTLERES_C - 12 : MITTLERES_C, vorlage.takte[takt].v);
+  const art = schluesselBei(hand, beginn);
+  const neue = stimmeSchreiben([{ beginn, ende: runden(beginn + dauer), toene: [{ midi, stufe }] }], vorlage.takte, hand, () => art);
+  vorlage.klaenge.push(...neue);
+  nachZeit(vorlage.klaenge);
+  return { klang: neue[0], ton: neue[0].toene[0] };
+}
 
 // Einen Halbton höher oder tiefer. Steht dort schon ein Ton, geht es gleich zum nächsten
 function tonVerschieben(richtung) {
@@ -202,6 +283,7 @@ function tonVerschieben(richtung) {
 }
 
 function tonEntfernen() {
+  if (korrektur.wahl.pause) return pauseEntfernen(korrektur.wahl.pause);
   const { vorlage } = stueck;
   const kette = tonKette(korrektur.wahl);
   const bleibt = vorlage.klaenge.some((k) => k.toene.some((t) => !kette.some((x) => x.ton === t)));
@@ -211,11 +293,13 @@ function tonEntfernen() {
   }
   for (const { klang, ton } of kette) klang.toene = klang.toene.filter((t) => t !== ton);
   vorlage.klaenge = vorlage.klaenge.filter((k) => k.toene.length);
+  for (const nr of new Set(kette.map((x) => x.klang.takt))) taktKuerzen(nr);
   return null;
 }
 
 // Ein weiterer Ton zur selben Zeit, zuerst eine Terz darüber
 function tonDazu() {
+  if (korrektur.wahl.pause) return pauseErsetzen(korrektur.wahl.pause);
   const kette = tonKette(korrektur.wahl);
   const { ton, klang } = kette[0];
   const { v } = stueck.takte[klang.takt];
@@ -235,7 +319,7 @@ function tonDazu() {
 
 function korrekturFrage() {
   anhoerenStoppen("hier");
-  if (!korrektur.wahl?.ton.unsicher) return naechsteFrage();
+  if (!korrektur.wahl?.ton?.unsicher) return naechsteFrage();
   korrekturAendern(() => {
     for (const { ton } of tonKette(korrektur.wahl)) delete ton.unsicher;
     return korrektur.wahl;
@@ -245,10 +329,11 @@ function korrekturFrage() {
 
 function korrekturZurueck() {
   anhoerenStoppen("hier");
-  const klaenge = korrektur.stand.pop();
-  const gepackt = { ...korrekturPacken(), klaenge };
-  stueck.vorlage.klaenge = liedEntpacken(gepackt).klaenge;
+  const gepackt = korrektur.stand.pop();
+  const { takte, klaenge, pedal, ohnePause } = liedEntpacken(gepackt);
+  korrekturSetzen({ takte, klaenge, pedal, ohnePause });
   korrektur.wahl = null;
+  korrektur.meldung = "";
   korrektur.geaendert = true;
   korrekturNeuZeichnen();
   korrekturZeigen();

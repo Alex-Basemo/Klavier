@@ -43,17 +43,24 @@ function versetzungenFinden(klaenge) {
   }
 }
 
-// Pausen stehen dort, wo eine Hand gar nichts zu tun hat
+// Pausen stehen dort, wo eine Hand gar nichts zu tun hat. ohnePause: Hier hat der Nutzer das
+// Zeichen gelöscht, [[Takt, 1 für links, von, bis]]. Der Platz bleibt frei, gezeichnet wird nichts
 function pausenFinden(klaenge, hand) {
   const eigene = klaenge.filter((k) => k.hand === hand);
+  const ohne = (stueck.vorlage?.ohnePause || []).filter((o) => o[1] === (hand === "links" ? 1 : 0));
   const pausen = [];
   let nr = 0;
   stueck.takte.forEach((t, takt) => {
     let bis = 0;
-    const luecke = (ab, ende) => {
+    const luecke = (ab, ende, stumm = false) => {
       if (ende - ab < 0.1) return;
-      if (gleich(ende - ab, t.dauer)) pausen.push({ hand, takt, beginn: t.beginn, wert: 4, punkte: 0, ganz: true });
-      else for (const p of zerlegen(ab, runden(ende - ab), true)) pausen.push({ hand, takt, beginn: runden(t.beginn + p.ab), wert: p.wert, punkte: p.punkte });
+      const weg = !stumm && ohne.find(([nr, , von, bis]) => nr === takt && von < ende - FAST && bis > ab + FAST);
+      if (weg) {
+        luecke(ab, weg[2]);
+        luecke(Math.max(ab, weg[2]), Math.min(ende, weg[3]), true);
+        luecke(weg[3], ende);
+      } else if (gleich(ende - ab, t.dauer)) pausen.push({ hand, takt, beginn: t.beginn, dauer: t.dauer, wert: 4, punkte: 0, ganz: true, stumm });
+      else for (const p of zerlegen(ab, runden(ende - ab), true)) pausen.push({ hand, takt, beginn: runden(t.beginn + p.ab), dauer: p.dauer, wert: p.wert, punkte: p.punkte, stumm });
     };
     for (; nr < eigene.length && eigene[nr].takt === takt; nr++) {
       const ab = eigene[nr].beginn - t.beginn;
@@ -484,7 +491,12 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
     const y = a.halsHoch ? Math.min(...g.map((k) => k.ende)) - 3 : Math.max(...g.map((k) => k.ende)) + 11;
     dazu(b, `<text x="${(a.hx + b.hx) / 2}" y="${y}" text-anchor="middle" font-size="11" font-weight="700" font-style="italic" fill="currentColor">${zahl}</text>`);
   }
-  for (const p of pausen) dazu(p, pauseZeichnen(p, spalteBei.get(p.beginn).x, versatz[p.hand]));
+  blatt.pausen = pausen.filter((p) => !p.stumm); // zum Antippen in korrektur.js
+  for (const p of blatt.pausen) {
+    p.x = spalteBei.get(p.beginn).x;
+    p.y = LINIE_Y + versatz[p.hand] - (p.wert >= 4 ? 27.5 : p.wert === 2 ? 22.5 : 20); // die Mitte des Zeichens
+    dazu(p, pauseZeichnen(p, p.x, versatz[p.hand]));
+  }
 
   // Taktstriche und alles, was im Lied wechselt
   const ziffern = (x, { zaehler, nenner }) => haende.map((hand) => [[zaehler, LINIE_Y - 20], [nenner, LINIE_Y]].map(([zahl, y]) =>
