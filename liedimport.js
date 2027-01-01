@@ -531,8 +531,9 @@ async function liederHinzufuegen(dateien) {
       const lied = await liedAusDatei(datei);
       const inDatei = lied.von;
       // Vorgeschlagen wird, was in der Datei steht
-      const von = await textFragen({ frage: `Von wem ist „${lied.titel}“?`, wert: lied.von, hinweis: "Interpret oder Komponist", laenge: 80, pflicht: false });
+      const von = await textFragen({ frage: `Von wem ist „${lied.titel}“?`, wert: lied.von, hinweis: "Interpret oder Komponist", laenge: 80, pflicht: false, vonWem: true });
       if (von === null) continue;
+      ebenVon.add(von);
       lied.von = von;
       const ablage = await inOrdnerLegen(datei.name, datei);
       if (!ablage) {

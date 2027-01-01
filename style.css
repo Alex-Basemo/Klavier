@@ -486,6 +486,11 @@ dialog h2 { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
 dialog input { width: 100%; min-height: 44px; margin: 14px 0; padding: 0 14px; font: inherit; color: inherit; background: var(--papier); border: 1px solid var(--linie); border-radius: 14px; -webkit-user-select: text; user-select: text; }
 dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
 dialog button { min-height: 44px; padding: 0 18px; font-size: 15px; }
+/* Vorschläge beim Eintippen des Interpreten: genau eine Zeile, deren Platz immer frei bleibt */
+.vorschlaege { display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; gap: 6px; height: 42px; overflow: hidden; }
+.vorschlaege[hidden] { display: none; }
+.vorschlaege button { max-width: calc(100% - 4px); min-height: 36px; margin: 2px 0 4px 2px; padding: 0 12px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#frage-vorschlaege { margin: -6px 0 12px; }
 #menue-titel { margin: 0 0 10px; }
 #menue-punkte { max-height: calc(100dvh - 190px); margin: 0 -8px 12px; overflow-y: auto; }
 #menue-punkte button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 8px; font-size: 16px; text-align: left; border-radius: 12px; }

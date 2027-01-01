@@ -103,6 +103,7 @@
       </div>
       <label class="video-zeile"><span>Titel</span><input type="text" id="video-titel" maxlength="80" placeholder="Lied aus Video" autocomplete="off"></label>
       <label class="video-zeile"><span>Von</span><input type="text" id="video-von" maxlength="80" placeholder="Komponist oder Interpret" autocomplete="off"></label>
+      <div class="video-zeile"><span></span><div id="video-vorschlaege" class="vorschlaege" role="group" aria-label="Vorschläge"></div></div>
       <button type="button" id="video-speichern" class="haupt">Lied speichern</button>
     </div>
   </section>
@@ -268,6 +269,7 @@
     <form method="dialog">
       <h2 id="frage-text"></h2>
       <input type="text" id="frage-feld" autocomplete="off">
+      <div id="frage-vorschlaege" class="vorschlaege" role="group" aria-label="Vorschläge" hidden></div>
       <div>
         <button type="button" id="frage-nein">Abbrechen</button>
         <button type="submit" id="frage-ja" value="ja"></button>

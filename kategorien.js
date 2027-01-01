@@ -149,15 +149,61 @@ function reiheLoslassen(e) {
   reihenSchwung = requestAnimationFrame(rollen);
 }
 
+// ---------- Vorschläge für den Interpreten ----------
+// Alle, von denen es schon ein Lied gibt: [{ name, form, lieder }]. ebenVon: eben eingetragen,
+// wenn mehrere Dateien auf einmal dazukommen und die Liste der Lieder noch die alte ist
+const ebenVon = new Set();
+function bekannteVon() {
+  const alle = new Map();
+  for (const name of [...liedGruppen().map((g) => g.von), ...ebenVon]) {
+    const form = suchform(name || "");
+    if (!form) continue;
+    const eintrag = alle.get(form) || { name, form, lieder: 0 };
+    eintrag.lieder++;
+    alle.set(form, eintrag);
+  }
+  return [...alle.values()];
+}
+
+// Auch der Nachname zählt: "Be" findet Ludwig van Beethoven. Wer so anfängt, steht aber vorn
+function vonVorschlagen(text) {
+  const suche = suchform(text);
+  if (!suche) return [];
+  const rang = (x) => (x.form.startsWith(suche) ? 0 : 1);
+  return bekannteVon().filter((x) => x.form !== suche && ` ${x.form}`.includes(` ${suche}`))
+    .sort((a, b) => rang(a) - rang(b) || b.lieder - a.lieder || a.name.localeCompare(b.name, "de")).map((x) => x.name);
+}
+
+// Eine Zeile unter dem Feld, deren Platz immer frei bleibt. Was nicht hineinpasst, fällt weg
+function vorschlaegeVerbinden(feld, zeile) {
+  feld.addEventListener("input", () => {
+    if (zeile.hidden) return;
+    zeile.innerHTML = vonVorschlagen(feld.value).slice(0, 4).map((name) => `<button type="button" class="chip">${sicher(name)}</button>`).join("");
+    const [erster, ...weitere] = zeile.children;
+    for (const knopf of weitere) if (knopf.offsetTop > erster.offsetTop) knopf.remove();
+  });
+  zeile.addEventListener("mousedown", (e) => e.preventDefault()); // die Tastatur am Handy bleibt offen
+  zeile.addEventListener("click", (e) => {
+    const knopf = e.target.closest("button");
+    if (!knopf) return;
+    feld.value = knopf.textContent;
+    zeile.innerHTML = "";
+    feld.focus();
+  });
+}
+
 // ---------- Fragen und Menüs ----------
-// Ergebnis ist der eingegebene Text, null bei Abbrechen. pflicht: ohne Text geht es nicht weiter
-function textFragen({ frage, wert = "", hinweis: platzhalter, laenge = 40, pflicht = true, knopf = "Hinzufügen" }) {
+// Ergebnis ist der eingegebene Text, null bei Abbrechen. pflicht: ohne Text geht es nicht weiter,
+// vonWem: Beim Tippen kommen Vorschläge für den Interpreten
+function textFragen({ frage, wert = "", hinweis: platzhalter, laenge = 40, pflicht = true, knopf = "Hinzufügen", vonWem = false }) {
   const dialog = $("frage-dialog");
   const feld = $("frage-feld");
   $("frage-text").textContent = frage;
   $("frage-ja").textContent = knopf;
   Object.assign(feld, { value: wert, placeholder: platzhalter, maxLength: laenge, required: pflicht });
   feld.setAttribute("aria-label", platzhalter);
+  $("frage-vorschlaege").hidden = !vonWem;
+  $("frage-vorschlaege").innerHTML = "";
   dialog.returnValue = "";
   dialog.showModal();
   feld.select();
@@ -256,6 +302,8 @@ document.addEventListener("DOMContentLoaded", () => { // erst dann ist app.js ge
   $("auswahl").addEventListener("dragstart", (e) => e.preventDefault());
   $("auswahl").addEventListener("wheel", () => cancelAnimationFrame(reihenSchwung), { passive: true });
   $("frage-nein").addEventListener("click", () => $("frage-dialog").close(""));
+  vorschlaegeVerbinden($("frage-feld"), $("frage-vorschlaege"));
+  vorschlaegeVerbinden($("video-von"), $("video-vorschlaege"));
   $("menue-zu").addEventListener("click", () => $("menue-dialog").close());
   // Wer neben das Fenster tippt, schließt es. Nur bei einer Frage mit Eingabe nicht, damit nichts verloren geht
   for (const id of ["menue-dialog", "bild-dialog", "fortschritt-dialog"]) $(id).addEventListener("click", (e) => {

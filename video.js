@@ -202,7 +202,7 @@ async function videoFertig() {
       : !gesehen.balken.length ? "Fallende Balken habe ich im Bild nicht gefunden." : "Das Bild passte nicht zum Ton.";
     mitschrift = { toene, quelle, grund, faktor: 1 };
     mitschriftRechnen();
-    $("video-titel").value = $("video-von").value = "";
+    $("video-titel").value = $("video-von").value = $("video-vorschlaege").innerHTML = "";
     videoZeigen("ergebnis");
     mitschriftZeigen();
   } catch (e) {
