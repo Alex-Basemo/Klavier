@@ -234,6 +234,7 @@ async function mikrofonStarten(hoerer, beiZustand, beiPegel) {
   if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
   const kontext = new Kontext();
   mikrofon.kontext = kontext;
+  tonAlt = true;
   try {
     // Die üblichen Verbesserungen für Sprache würden Klaviertöne verfälschen
     const strom = await navigator.mediaDevices.getUserMedia({

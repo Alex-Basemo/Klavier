@@ -528,6 +528,7 @@ dialog button { min-height: 44px; padding: 0 18px; font-size: 15px; }
 /* Beim Anhören leuchtet, was gerade klingt: rechte Hand grün, linke Hand blau */
 #jetztlinie { display: none; stroke: #2fa36c; stroke-width: 1.5; }
 #system.spielt #jetztlinie { display: inline; }
+#system.waehlt #marke { display: none; }
 #system.spielt .schritt { color: var(--note); }
 #system.spielt .klang.klingt { color: #1f9d61; animation: anschlag-rechts .3s ease-out; }
 #system.spielt .klang.links.klingt { color: var(--magie); animation-name: anschlag-links; }
@@ -546,7 +547,8 @@ dialog button { min-height: 44px; padding: 0 18px; font-size: 15px; }
 
 /* Querformat auf dem iPhone */
 @media (orientation: landscape) and (max-height: 500px) {
-  header { grid-template-columns: auto auto 1fr auto; padding-top: 4px; padding-bottom: 4px; }
+  /* Ganz am Rand nimmt das iPhone ein Antippen oft nicht an, deshalb Abstand nach oben */
+  header { grid-template-columns: auto auto 1fr auto; padding-top: 12px; padding-bottom: 4px; }
   #titel { font-size: 17px; }
   .einstellungen { grid-column: auto; order: 1; flex-wrap: nowrap; }
   .klappliste { left: auto; right: 0; transform: none; }
@@ -749,7 +751,7 @@ body[data-modus="piano-lernen"] .stand #fortschritt { display: none; }
    Unter den Noten bleibt ein Streifen für das kleine Klavier frei. */
 @media (orientation: landscape) and (max-height: 500px) {
   #spiel { position: relative; }
-  [data-modus^="stueck-"] header { gap: 8px; padding-top: 3px; padding-bottom: 3px; }
+  [data-modus^="stueck-"] header { gap: 8px; padding-top: 14px; padding-bottom: 3px; }
   [data-modus^="stueck-"]:not(.korrigiert) #titel { text-align: left; }
   [data-modus^="stueck-"] header button { min-height: 32px; }
   [data-modus^="stueck-"] .klappliste button { min-height: 40px; }
@@ -761,13 +763,13 @@ body[data-modus="piano-lernen"] .stand #fortschritt { display: none; }
   #stueckschalter .klappe > [aria-controls="stuecktempo"] { width: 80px; }
   #stueckschalter .klappe > [aria-controls="stueckversion"] { width: 92px; }
   [data-modus^="stueck-"] #korrigieren { width: 32px; min-height: 32px; padding: 0 7px; }
-  [data-modus^="stueck-"]:not(.korrigiert) main { display: flex; margin-top: 36px; margin-bottom: max(4px, env(safe-area-inset-bottom)); padding: 4px 8px; }
+  [data-modus^="stueck-"]:not(.korrigiert) main { display: flex; margin-top: 36px; margin-bottom: max(4px, env(safe-area-inset-bottom)); padding: 2px 8px; }
   [data-modus^="stueck-"]:not(.korrigiert) #system { flex: 1; height: auto; }
   [data-modus^="stueck-"]:not(.korrigiert) #mini-klavier { margin: 5px -8px -4px; border-radius: 0 0 12px 12px; }
   [data-modus^="stueck-"]:not(.korrigiert) #meldung { top: 8px; }
-  [data-modus^="stueck-"]:not(.korrigiert) .mikro-zeile { top: 44px; }
+  [data-modus^="stueck-"]:not(.korrigiert) .mikro-zeile { top: 55px; }
   [data-modus^="stueck-"]:not(.korrigiert) .stand {
-    position: fixed; z-index: 1; top: calc(38px + env(safe-area-inset-top)); flex-wrap: nowrap; gap: 5px; min-height: 32px; padding: 0;
+    position: fixed; z-index: 1; top: calc(49px + env(safe-area-inset-top)); flex-wrap: nowrap; gap: 5px; min-height: 32px; padding: 0;
     left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
   }
   [data-modus^="stueck-"]:not(.korrigiert) .stand p { flex: 1; }

@@ -3,8 +3,8 @@
 // ---------- Ein Lied anhören ----------
 // Spielt die gewählte Stufe und Hand ab der Stelle, die gerade dran ist. Die Noten laufen mit.
 // Ein ausgewählter Bereich wiederholt sich. Danach geht es an der alten Stelle weiter.
-// Gleich viel Zeit ist dabei gleich breit, siehe gleichmaessigLegen in notenblatt.js. Was gerade
-// klingt, leuchtet in den Noten und auf der kleinen Tastatur: rechts grün, links blau.
+// Die Noten stehen dabei genau wie beim Spielen. Was gerade klingt, leuchtet
+// in den Noten und auf der kleinen Tastatur: rechts grün, links blau.
 const VORLAUF = 0.6;  // so viele Sekunden im Voraus werden Töne eingeplant
 let anhoeren = null;  // { schrittNr, mikrofon, toene, von, ab, bis, viertel, start, nr, schlaege, vorher, stopps, uhr, bild }
 let liedTempo = 100;  // in Prozent vom Tempo des Lieds, gilt, bis das Lied verlassen wird
@@ -66,9 +66,11 @@ function anhoerenZeigen() {
 
 async function anhoerenStarten() {
   if (zug) zugBeenden();
-  tonAktivieren(); // muss direkt beim Antippen passieren
   const a = anhoeren = { schrittNr, mikrofon: ["an", "startet"].includes(mikrofon.zustand), stopps: new Set() };
+  taktgeberStoppen();
   mikrofonStoppen(); // sonst hört die App sich selbst zu
+  tonAktivieren(); // muss direkt beim Antippen passieren
+  wahlSetzen(false);
   mikrofonZeigen("aus");
   klappen(null);
   anhoerenZeigen();
@@ -80,11 +82,14 @@ async function anhoerenStarten() {
     if (stueck.pedal[nr]?.von <= t.beginn) t.ende = Math.max(t.ende, stueck.pedal[nr].bis);
   }
   const geduld = setTimeout(() => hinweis("Einen Moment …", "", 30), 400);
-  await Promise.all([...new Set(a.toene.map((t) => naechsteAufnahme(t.midi)))].map(aufnahmeLaden));
+  const [bereit] = await Promise.all([tonBereit(a.mikrofon), ...[...new Set(a.toene.map((t) => naechsteAufnahme(t.midi)))].map(aufnahmeLaden)]);
   clearTimeout(geduld);
   if (anhoeren !== a) return;
+  if (!bereit) {
+    anhoerenStoppen();
+    return hinweis("Der Ton startet gerade nicht. Tippe noch einmal auf „Anhören“.", "falsch", 6);
+  }
   melden("");
-  notenblattZeichnen();
   anhoerenTasten();
   $("mini-klavier").classList.add("sichtbar");
   a.von = wiederholung ? wiederholung.von : 0; // hier beginnt die nächste Runde
@@ -150,7 +155,8 @@ function anhoerenZeichnen() {
   const { erster, letzter } = grenzen();
   let nr = erster;
   while (nr < letzter && schritte[nr + 1].beginn <= jetzt) nr++;
-  laufbandSetzen(stelleImBand(Math.max(teil.ab, Math.min(a.bis, jetzt))));
+  a.jetzt = Math.max(teil.ab, Math.min(a.bis, jetzt)); // danach richten sich auch die Balken
+  laufbandSetzen(gleitStelle(a.jetzt, teil.ab, a.bis));
   leuchten(jetzt);
   taktZeigen(nr);
   a.aktuell = nr;
@@ -162,6 +168,15 @@ function stelleImBand(zeit) {
   while (nr + 1 < spalten.length && spalten[nr + 1].zeit <= zeit) nr++;
   const s = spalten[nr];
   return s.x + ((zeit - s.zeit) / s.dauer) * ((spalten[nr + 1]?.x ?? blatt.breiteBand) - s.x);
+}
+
+// Das Blatt läuft gleichmäßig durch, auch wo es einmal etwas enger oder weiter wird: Die Stelle ist
+// der Durchschnitt aus zwei Vierteln davor und danach. Am Anfang und Ende wird es ganz genau.
+function gleitStelle(zeit, von = 0, bis = liedEnde()) {
+  const weite = Math.max(0, Math.min(2, zeit - von, bis - zeit));
+  let summe = 0;
+  for (let i = -12; i <= 12; i++) summe += stelleImBand(zeit + (i / 12) * weite);
+  return summe / 25;
 }
 
 // Kurz vor dem Ende geht das Licht aus, damit man sieht, wenn dieselbe Taste noch einmal kommt

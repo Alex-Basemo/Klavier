@@ -136,6 +136,15 @@ function rundeStarten() {
 let ansicht = 0; // diese Stelle des Notenbands steht gerade bei jetztX
 let zug = null;  // laufende Bewegung: { art: "blatt", "von" oder "bis", x, ... }
 
+// Solange ein Bereich ausgesucht wird, bleibt das Blatt dort stehen, wo man es loslässt, und die
+// grüne Markierung ist weg. Mit dem ersten richtigen Ton oder mit „Anhören“ geht es am Anfang des
+// Bereichs los.
+let bereichWahl = false;
+function wahlSetzen(an) {
+  bereichWahl = an;
+  $("system").classList.toggle("waehlt", an);
+}
+
 const naechsterSchritt = (x) => schritte.reduce((bester, s, i) => (Math.abs(s.x - x) < Math.abs(schritte[bester].x - x) ? i : bester), 0);
 const einheitJePixel = () => 1 / $("system").getScreenCTM().a;
 // Auf niedrigen Bildschirmen steht das Bild mittig, links bleibt dann etwas Rand
@@ -156,6 +165,7 @@ function zugAbbrechen() {
 function zugBeginnen(art) {
   zugAbbrechen();
   zug = { art };
+  if (art !== "blatt") wahlSetzen(true);
   $("system").classList.add("zieht");
   ausschnittZeigen();
 }
@@ -163,8 +173,12 @@ function zugBeginnen(art) {
 function zugBeenden() {
   const { art } = zug;
   zugAbbrechen();
-  if (art === "blatt") springen(naechsterSchritt(ansicht));
-  else bereichSetzen(wiederholung);
+  if (art !== "blatt") return bereichSetzen(wiederholung, true);
+  const nr = naechsterSchritt(ansicht);
+  const { erster, letzter } = grenzen();
+  // Wer aus dem Bereich hinausfährt, sucht wohl einen anderen aus
+  if (!bereichWahl && !korrektur && !stelleLaeuft() && (nr < erster || nr > letzter)) return bereichSetzen(wiederholung, true);
+  if (!bereichWahl) springen(nr);
 }
 
 // Weiter an einer anderen Stelle. Was davor gespielt wurde, bleibt bewertet
@@ -287,18 +301,20 @@ function bereichMelden() {
   hinweis(`${a === b ? `Takt ${a}` : `Takt ${a} bis ${b}`} wird wiederholt`, "", 2);
 }
 
-function bereichSetzen(neu) {
+// bleiben: Das Blatt bleibt, wo es ist, statt an den Anfang des Bereichs zu fahren
+function bereichSetzen(neu, bleiben = false) {
   if (uebung && neu !== uebung.bereich) liedSmartAus();
+  const stelle = bereichWahl ? naechsterSchritt(ansicht) : schrittNr;
   wiederholung = neu;
-  const stelle = schrittNr;
+  wahlSetzen(Boolean(neu) && !stelleLaeuft());
   runde = 0;
   rundeStarten();
   if (!neu) schrittNr = stelle;
   ausschnittZeigen();
   notenFaerben();
   auswahlZeichnen();
-  taktZeigen();
-  laufbandSetzen();
+  taktZeigen(bleiben ? naechsterSchritt(ansicht) : schrittNr);
+  laufbandSetzen(bleiben ? ansicht : undefined);
   if (neu) bereichMelden();
   else melden("");
 }
@@ -333,6 +349,7 @@ function stueckStarten() {
   stueckKlaenge = stueck.vorlage.klaenge;
   if (uebung && wiederholung === uebung.bereich) wiederholung = null; // Smart sucht gleich selbst
   if (wiederholung && wiederholung.bis > liedEnde() + FAST) wiederholung = null; // die Version ist kürzer
+  if (!wiederholung) wahlSetzen(false);
   // Hat nur eine Hand etwas zu spielen, gibt es nichts auszuwählen
   const haende = ["links", "rechts"].filter((hand) => stueckKlaenge.some((k) => k.hand === hand));
   if (haende.length === 1) [stueckHand] = haende;
@@ -466,6 +483,7 @@ function taktZeigen(nr = schrittNr) {
 }
 
 function schrittWeiter(art) {
+  wahlSetzen(false);
   durchgangPruefen();
   schritte[schrittNr].art = art;
   taktPruefen();
@@ -531,6 +549,7 @@ function schrittGehoert(ergebnis) {
     hinweis("Andere Oktave");
     return;
   }
+  if (bereichWahl) return; // noch nicht angefangen, nur ein Geräusch oder Ausprobieren
   schritte[schrittNr].fehler = true;
   patzerMerken();
   hakenMerken();

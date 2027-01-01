@@ -220,7 +220,9 @@ function balkenZeichnen(g) {
   return svg;
 }
 
-// Verteilt alles waagerecht: lange Noten bekommen mehr Platz, aber nicht doppelt so viel
+// Gleich viel Zeit ist überall gleich breit, beim Spielen wie beim Anhören. So läuft das Blatt
+// immer gleich schnell. Wird es für sehr kurze Noten oder einen Tonartwechsel eng, rutscht das
+// Folgende etwas nach rechts und holt den Abstand gleich danach wieder auf.
 function spaltenLegen(klaenge, pausen, haende) {
   const zeiten = new Map();
   for (const teil of [...klaenge, ...pausen]) {
@@ -230,11 +232,13 @@ function spaltenLegen(klaenge, pausen, haende) {
   }
   spalten = [...zeiten.values()].sort((a, b) => a.zeit - b.zeit);
   const schluessel = {};
-  let x = 0;
   spalten.forEach((s, i) => {
     const davor = spalten[i - 1];
+    s.dauer = (spalten[i + 1]?.zeit ?? blatt.ende) - s.zeit;
+    s.neuerTakt = Boolean(davor && davor.takt !== s.takt);
     // Vorzeichen, die sich zu nahe kommen, stehen nebeneinander
     let plaetze = 0;
+    let eng = s.neuerTakt; // sonst brauchen Vorzeichen nur Platz, wenn davor auf gleicher Höhe eine Note steht
     for (const hand of haende) {
       const belegt = [];
       const toene = s.klaenge.filter((k) => k.hand === hand).flatMap((k) => k.toene).filter((t) => t.zeichen !== null).sort((a, b) => b.stufe - a.stufe);
@@ -244,58 +248,67 @@ function spaltenLegen(klaenge, pausen, haende) {
         belegt.push({ platz, stufe: t.stufe });
         t.zeichenPlatz = platz;
         plaetze = Math.max(plaetze, platz + 1);
+        eng ||= Boolean(davor?.klaenge.some((k) => k.hand === hand && k.toene.some((v) => Math.abs(v.stufe - t.stufe) < 4)));
       }
       const neu = s.klaenge.find((k) => k.hand === hand)?.schluessel;
       if (neu && schluessel[hand] && schluessel[hand] !== neu) s.wechsel.push({ hand, art: neu });
       if (neu) schluessel[hand] = neu;
     }
-    const vorn = plaetze ? 4 + plaetze * 8 : 0;
-    const neuerTakt = davor && davor.takt !== s.takt;
-    if (s.wechsel.length && i) x += 22;
-    if (neuerTakt) { s.strich = x - 2; x += 16; }
-    const nachStrich = x;
-    if (i) {
-      const [alt, jetzt] = [stueck.takte[davor.takt], stueck.takte[s.takt]];
-      if (alt.v !== jetzt.v) {
-        s.tonart = { x: x - 4, alt: alt.v, neu: jetzt.v };
-        x += Math.abs(jetzt.v || alt.v) * 8.5 + 6;
-      }
-      if (alt.zaehler !== jetzt.zaehler || alt.nenner !== jetzt.nenner) { s.taktart = x + 4; x += 22; }
-      x += vorn;
-    } else {
-      s.taktart = schluesselBreite + 14 - jetztX;
+    const zeichen = plaetze && eng ? 4 + plaetze * 8 : 0;
+    s.vorn = zeichen; // alles, was zwischen Taktstrich und Note steht
+    if (!i) return;
+    const [alt, jetzt] = [stueck.takte[davor.takt], stueck.takte[s.takt]];
+    if (alt.zaehler !== jetzt.zaehler || alt.nenner !== jetzt.nenner) {
+      s.taktart = -zeichen - 18;
+      s.vorn += 22;
     }
-    s.nurStrich = Boolean(neuerTakt && x === nachStrich && !s.wechsel.length);
-    s.x = x;
-    const dauer = (spalten[i + 1]?.zeit ?? blatt.ende) - s.zeit;
-    const doppelt = s.klaenge.some((k) => k.x2) ? 10 : 0;
-    s.dauer = dauer;
-    s.platz = 15 * Math.min(4, dauer); // so viel davon ist nicht unbedingt nötig
-    x += 18 + s.platz + doppelt;
+    if (alt.v !== jetzt.v) {
+      s.vorn += Math.abs(jetzt.v || alt.v) * 8.5 + 6;
+      s.tonart = { x: -s.vorn - 4, alt: alt.v, neu: jetzt.v };
+    }
+    davor.doppelt = davor.klaenge.some((k) => k.x2) ? 12 : 0;
+    davor.noetig = (s.neuerTakt ? 18 : 15) + davor.doppelt + s.vorn + (s.wechsel.length ? 24 : 0);
   });
-  return anhoeren ? gleichmaessigLegen(x) : x;
+  const mass = blatt.mass = spaltenMass();
+  let verzug = 0; // so weit steht eine Note rechts von ihrem eigentlichen Platz
+  let x = 0;
+  spalten.forEach((s, i) => {
+    const davor = spalten[i - 1];
+    if (i) {
+      const weg = Math.max(davor.noetig, davor.dauer * mass - verzug);
+      verzug = Math.min(20, verzug + weg - davor.dauer * mass); // mehr wird nicht aufgeholt, sonst klebt alles aneinander
+      x += weg;
+    }
+    s.x = x;
+    if (!i) s.taktart = schluesselBreite + 14 - jetztX;
+    else if (s.taktart !== undefined) s.taktart += x;
+    if (s.tonart) s.tonart.x += x;
+    const links = x - s.vorn;
+    if (s.neuerTakt) s.strich = Math.max(links - 18, Math.min(links - 9, (davor.x + davor.doppelt + links) / 2));
+  });
+  return x + Math.max(24, spalten[spalten.length - 1].dauer * mass - verzug);
 }
 
-// Beim Anhören ist gleich viel Zeit überall gleich breit. Sonst liefen die Noten mal schneller und
-// mal langsamer durchs Bild. Nur wo es dafür zu eng ist, bleibt es bei der nötigen Breite.
-function gleichmaessigLegen(ende) {
-  // Es darf etwas enger werden als sonst, vor allem um die Taktstriche
-  const noetig = spalten.map((s, i) => (spalten[i + 1]?.x ?? ende) - s.x - s.platz - (spalten[i + 1]?.nurStrich ? 11 : 3));
-  const jeViertel = noetig.map((n, i) => n / spalten[i].dauer).sort((a, b) => a - b);
-  const groesstes = jeViertel[jeViertel.length - 1];
-  const mass = Math.max(33, groesstes <= 110 ? groesstes : Math.min(110, jeViertel[Math.floor((jeViertel.length - 1) * 0.95)]));
-  let x = spalten[0].x;
-  spalten.forEach((s, i) => {
-    const weiter = x - s.x;
-    s.x = x;
-    if (i) {
-      if (s.strich !== undefined) s.strich = s.nurStrich ? Math.max(s.x - 18, (spalten[i - 1].x + s.x) / 2) : s.strich + weiter;
-      if (s.taktart !== undefined) s.taktart += weiter;
-      if (s.tonart) s.tonart.x += weiter;
-    }
-    x += Math.max(noetig[i], mass * s.dauer);
+// So breit ist ein Viertel in diesem Lied: schmal bei ruhigen Liedern, breiter bei vielen kurzen Noten.
+// Es zählen immer beide Hände, damit beim Umschalten der Hand möglichst alles an seinem Platz bleibt.
+function spaltenMass() {
+  const zeiten = [...new Set(stueckKlaenge.map((k) => k.beginn))].sort((a, b) => a - b);
+  const gutZuLesen = zeiten.map((zeit, i) => {
+    const dauer = (zeiten[i + 1] ?? blatt.ende) - zeit;
+    return { dauer, platz: Math.max(17, Math.min(50, 2 + 60 * dauer)) };
   });
-  return x;
+  const mitVorzeichen = spalten.slice(0, -1).map((s) => ({ dauer: s.dauer, platz: s.noetig }));
+  const reicht = (teile, mass) => {
+    let [verzug, eng] = [0, 0];
+    for (const { dauer, platz } of teile) {
+      verzug = Math.min(20, Math.max(0, verzug + platz - dauer * mass));
+      if (verzug > 6) eng += dauer;
+    }
+    return eng < 0.03 * blatt.ende;
+  };
+  let mass = 50;
+  while (mass < 150 && !(reicht(gutZuLesen, mass) && reicht(mitVorzeichen, mass))) mass += 4;
+  return mass;
 }
 
 // ---------- Tonnamen über den Noten ----------
@@ -378,6 +391,7 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
   const klaenge = stueckKlaenge.filter((k) => haende.includes(k.hand));
   const pausen = haende.flatMap((hand) => pausenFinden(klaenge, hand));
   const gruppen = balkenGruppen(klaenge);
+  const stelle = bereichWahl ? zeitImBand(ansicht) : null; // das Blatt bleibt dort stehen
   blatt = { haende, ende: liedEnde() };
 
   // Zwei Stimmen einer Hand, deren Köpfe sich überdecken würden
@@ -405,7 +419,7 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
   versetzungenFinden(klaenge);
   schluesselBreite = 42 + Math.max(...stueck.takte.map((t) => Math.abs(t.v))) * 8.5;
   const breiteBand = spaltenLegen(klaenge, pausen, haende);
-  const breite = laenge ? Math.min(laenge, jetztX + breiteBand + 8) : Math.max(155 + jetztX, (hoehe * bild.clientWidth) / (bild.clientHeight || 1));
+  const breite = laenge ? Math.min(laenge, jetztX + breiteBand + 8) : blattBreite(hoehe);
 
   const spalteBei = new Map(spalten.map((s) => [s.zeit, s]));
   for (const k of klaenge) {
@@ -490,10 +504,6 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
   // Nach Takten gebündelt, damit immer nur die sichtbaren gezeichnet werden müssen
   const jeTakt = stueck.takte.map((_, i) => `<g class="takt" color="${DUNKEL}">${neutral[i]}`);
   schritte.forEach((s, i) => { jeTakt[s.takt] += `<g class="schritt" data-nr="${i}">${inhalt[i]}</g>`; });
-  let grund = "";
-  for (const hand of haende) {
-    for (let i = 0; i < 5; i++) grund += linieZeichnen(0, breite, LINIE_Y + versatz[hand] - i * 10);
-  }
   bild.setAttribute("viewBox", `0 ${kopf} ${breite} ${hoehe}`);
   bild.setAttribute("aria-label", `Noten von ${stueck.titel}`);
   // Bei nur einer Hand reicht die Markierung nicht über die leere andere Zeile
@@ -502,7 +512,7 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
   bild.innerHTML = `<linearGradient id="verlauf"><stop class="blattgrund"/><stop offset="1" class="blattgrund" stop-opacity="0"/></linearGradient>
     <rect x="${jetztX - 14}" y="${markeOben}" width="28" height="${markeUnten - markeOben}" rx="6" id="marke"/>
     <path id="jetztlinie" d="M${jetztX} ${markeOben}V${markeUnten}"/>
-    ${grund}<g id="laufband"><g id="auswahlband"></g>${jeTakt.map((t) => `${t}</g>`).join("")}<g id="griffe"></g></g>
+    <g id="linien">${notenlinien(haende, versatz, breite)}</g><g id="laufband"><g id="auswahlband"></g>${jeTakt.map((t) => `${t}</g>`).join("")}<g id="griffe"></g></g>
     <g id="notenkopf"></g><path d="M.5 ${ersteLinie}V${letzteLinie}" stroke="${GRAU}"/>`;
   blattHoehe = { oben: ersteLinie - 8, unten: letzteLinie + 8 };
   Object.assign(blatt, {
@@ -517,8 +527,26 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
   for (const g of bild.querySelectorAll(".klang")) blatt.klangbilder[g.dataset.klang] = g;
   notenFaerben();
   auswahlZeichnen();
-  laufbandSetzen();
+  laufbandSetzen(stelle === null ? undefined : stelleImBand(stelle));
   if (!laenge) fallEinrichten();
+}
+
+// So breit ist der Ausschnitt, damit er das Bild genau ausfüllt
+const blattBreite = (hoehe) => Math.max(155 + jetztX, (hoehe * $("system").clientWidth) / ($("system").clientHeight || 1));
+
+const notenlinien = (haende, versatz, breite) => haende.map((hand) =>
+  [0, 1, 2, 3, 4].map((i) => linieZeichnen(0, breite, LINIE_Y + versatz[hand] - i * 10)).join("")).join("");
+
+// Nach dem Drehen oder wenn sich der Platz ändert: Nur der Ausschnitt ist neu, die Noten bleiben
+function blattAnpassen() {
+  if (!$("system").clientHeight) return;
+  const breite = blattBreite(blatt.hoehe);
+  if (breite === blatt.breite) return;
+  blatt.breite = breite;
+  $("system").setAttribute("viewBox", `0 ${blatt.kopf} ${breite} ${blatt.hoehe}`);
+  $("linien").innerHTML = notenlinien(blatt.haende, blatt.versatz, breite);
+  takteZeigen(ansicht, ansicht);
+  auswahlZeichnen(); // die Griffe sollen für den Finger gleich groß bleiben
 }
 
 function taktAnfaenge() {

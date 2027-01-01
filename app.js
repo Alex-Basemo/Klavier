@@ -59,18 +59,47 @@ function speichern(schluessel, wert) {
 let audio = null;
 let ausgang = null;
 
+let tonAlt = false; // Seit der Ausgang besteht, lief das Mikrofon. Am iPhone bleibt er dann oft stumm
+
 // Safari erlaubt Ton erst nach einer Berührung und hält ihn z. B. nach Anrufen an.
 function tonAktivieren() {
+  if (audio && tonAlt && !mikrofon.kontext) {
+    taktgeberStoppen();
+    audio.close().catch(() => {});
+    audio = null;
+  }
   if (!audio) {
     const Kontext = window.AudioContext || window.webkitAudioContext;
     if (!Kontext) return;
     // Ton auch bei eingeschaltetem Stummmodus (ab iOS 16.4)
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    if (navigator.audioSession && !mikrofon.kontext) navigator.audioSession.type = "playback";
+    tonAlt = Boolean(mikrofon.kontext);
     audio = new Kontext();
     ausgang = audio.createDynamicsCompressor();
     ausgang.connect(audio.destination);
   }
   if (audio.state !== "running") audio.resume().catch(() => {});
+}
+
+// Wartet, bis wirklich Ton läuft. War eben noch das Mikrofon an, braucht das iPhone einen Moment
+// zum Umschalten und danach einen Anstoß. Ergebnis: ob es geklappt hat
+async function tonBereit(nachMikrofon) {
+  const warten = (ms) => new Promise((fertig) => setTimeout(fertig, ms));
+  const kontext = audio;
+  if (!kontext) return false;
+  if (nachMikrofon && navigator.audioSession) {
+    await warten(250);
+    await Promise.race([kontext.suspend().catch(() => {}), warten(300)]);
+    kontext.resume().catch(() => {});
+  }
+  const davor = kontext.currentTime;
+  for (let i = 0; i < 40; i++) {
+    if (kontext.state === "running" && kontext.currentTime > davor) return true;
+    if (kontext.state !== "running") kontext.resume().catch(() => {});
+    await warten(50);
+  }
+  tonAlt = true; // beim nächsten Antippen mit einem neuen Ausgang versuchen
+  return false;
 }
 
 // ---------- Klavieraufnahmen ----------
@@ -164,6 +193,7 @@ function tonStarten(midi, wann = 0) {
   const korrektur = nr === 108 ? -0.65 : 0;
   quelle.playbackRate.value = 2 ** ((midi - nr + korrektur) / 12);
   huelle.gain.value = aufnahme.pegel;
+  huelle.gain.setValueAtTime(aufnahme.pegel, start);
   quelle.connect(huelle).connect(ausgang);
   quelle.onended = () => huelle.disconnect();
   quelle.start(start, aufnahme.beginn);
@@ -1284,6 +1314,7 @@ function schalterZuruecksetzen() {
   stueck = null;
   stueckHand = "beide";
   wiederholung = null;
+  wahlSetzen(false);
   tempoSetzen(100);
   metronomSetzen(false);
   notennamenSetzen(false);
@@ -1705,7 +1736,6 @@ $("von-vorne").addEventListener("click", () => {
   if (aktiveFunktion().verlassen?.() !== false) aufgabeStarten();
 });
 $("ueberspringen").addEventListener("click", () => aktiveFunktion().weiter());
-window.addEventListener("resize", () => { if (liedOffen()) notenblattZeichnen(); });
 
 $("smart").addEventListener("click", () => {
   smart[modus] = !smart[modus];

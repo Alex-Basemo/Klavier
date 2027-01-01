@@ -43,7 +43,7 @@ function fallEinrichten() {
     toene: fallToene(),
     ...fallTasten(rahmen.width, dichte),
   };
-  fallZeit = zeitImBand(ansicht);
+  fallZeit = anhoeren?.jetzt ?? zeitImBand(ansicht);
   fallZeichnen();
 }
 
@@ -107,7 +107,7 @@ function fallBewegen(jetzt, davor) {
   fallBild = null;
   if (!fallSichtbar()) fall = null;
   if (!fall) return;
-  const ziel = zeitImBand(ansicht);
+  const ziel = anhoeren?.jetzt ?? zeitImBand(ansicht);
   const rest = ziel - fallZeit;
   const sofort = anhoeren || zug || Math.abs(rest) < 0.01 || Math.abs(rest) > FALL_VIERTEL
     || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -146,7 +146,7 @@ function fallZeichnen() {
   const { erster, letzter } = grenzen();
   const [ab, bis] = wiederholung ? [schritte[erster].beginn, schritte[letzter].ende] : [-Infinity, Infinity];
   const leuchtet = new Map(); // Taste -> { hand, neu }, neu: jetzt anschlagen, sonst nur halten
-  const dran = anhoeren || zug ? null : schritte[schrittNr];
+  const dran = anhoeren || zug || bereichWahl ? null : schritte[schrittNr];
   const istDran = (t) => Boolean(t.mitspielen && dran && t.beginn === dran.beginn);
   for (const t of toene) {
     if (!t.mitspielen || t.ende <= fallZeit + FAST || fallZeit < t.beginn - 0.08) continue;
@@ -379,5 +379,11 @@ document.addEventListener("DOMContentLoaded", () => { // erst dann ist app.js ge
     if (anhoeren?.tasten) anhoerenTasten(); // das kleine Klavier zeigt quer alle Tasten, hochkant nur einen Teil
     else ausschnittZeigen(schritte[schrittNr].fehler ? schritte[schrittNr].toene : []);
   });
-  new ResizeObserver(() => { if (liedOffen()) fallEinrichten(); }).observe($("system"));
+  // Der Beobachter meldet sich erst, wenn der neue Platz wirklich feststeht. Am iPhone kommt die
+  // Nachricht vom Drehen selbst zu früh.
+  new ResizeObserver(() => {
+    if (!liedOffen()) return;
+    blattAnpassen();
+    fallEinrichten();
+  }).observe($("system"));
 });

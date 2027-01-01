@@ -239,6 +239,7 @@ function notenVorschau(lied, bild) {
   stueckKlaenge = lied.klaenge;
   stueckHand = "beide";
   wiederholung = null;
+  wahlSetzen(false);
   schrittNr = 0;
   schritteBauen();
   notenblattZeichnen(bild, 1500);
