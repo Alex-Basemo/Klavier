@@ -254,8 +254,7 @@ body:not([data-modus$="akkorde"]) #akkordschalter,
 [data-modus="piano-lernen"] :is(#stueckschalter, #bereich-an, #anhoeren),
 body:not([data-modus="piano-lernen"]) #ueberspringen,
 body:not(.im-stueck) :is(#stueckschalter, #bereich-an, #von-vorne, #anhoeren),
-[data-modus="piano-lernen"] #smart,
-.im-stueck #gewusst-oeffnen { display: none; }
+.im-stueck :is(#smart, #gewusst-oeffnen) { display: none; }
 
 
 /* Zurückhaltende Einstellungen unter der Kopfzeile. Alle Knöpfe haben feste
@@ -490,6 +489,7 @@ dialog button { min-height: 44px; padding: 0 18px; font-size: 15px; }
 #menue-titel { margin: 0 0 10px; }
 #menue-punkte { max-height: calc(100dvh - 190px); margin: 0 -8px 12px; overflow-y: auto; }
 #menue-punkte button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 8px; font-size: 16px; text-align: left; border-radius: 12px; }
+#menue-punkte button:focus-visible { outline-offset: -3px; } /* außen würde die Liste den Rand abschneiden */
 #menue-punkte span { min-width: 0; overflow-wrap: anywhere; }
 #menue-punkte svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--leise); stroke-width: 1.6; }
 #menue-punkte svg path { stroke: none; }
@@ -606,22 +606,18 @@ dialog button { min-height: 44px; padding: 0 18px; font-size: 15px; }
 /* Die Vorschau eines mitgelesenen Lieds braucht keine Markierung */
 #video-noten > rect { display: none; }
 
-/* Noten korrigieren: Der Stift bleibt unauffällig, die Leiste kommt nur, wenn er an ist */
-#korrigieren { justify-self: end; width: 44px; padding: 0 13px; color: var(--leise); background: none; }
-#korrigieren svg { display: block; }
-#korrigieren[aria-pressed="true"] { color: #fff; background: var(--magie); }
-body:not([data-modus^="stueck-"]) #korrigieren, #korrigieren[hidden], #korrektur[hidden] { display: none; }
+/* Noten korrigieren: Die Leiste kommt nur, solange geändert wird */
+body:not([data-modus^="stueck-"]) #zahnrad, #korrektur[hidden] { display: none; }
 #korrektur { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
 #korrektur button { grid-column: span 3; min-height: 44px; padding: 0 4px; font-size: 14px; white-space: nowrap; }
 #korrektur button:nth-child(n + 5) { grid-column: span 4; }
 .korrigiert .mikro-zeile { display: none; }
-.korrigiert #stueckschalter { visibility: hidden; }
+.korrigiert #zahnrad { visibility: hidden; }
 .korrigiert .stand :is(#smart, #bereich-an, #von-vorne) { display: none; }
 .korrigiert #system { cursor: pointer; }
 .am-klavier.korrigiert[data-modus^="stueck-"] #meldung { min-height: 1.6em; font-size: 16px; }
 @media (orientation: landscape) and (max-height: 500px) {
-  [data-modus^="stueck-"] header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-  #korrigieren { order: 2; width: 36px; min-height: 36px; padding: 0 9px; }
+  [data-modus^="stueck-"] header { grid-template-columns: auto minmax(0, 1fr) auto; }
   #korrektur { grid-template-columns: repeat(7, 1fr); }
   #korrektur button, #korrektur button:nth-child(n + 5) { grid-column: auto; font-size: 13px; }
 }
@@ -727,61 +723,70 @@ body[data-modus="piano-lernen"] .stand #fortschritt { display: none; }
   [data-modus^="stueck-"]:not(.korrigiert) #mini-klavier { height: min(28dvh, (100vw - 30px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 10.4 + 5px); }
 }
 
-/* Die Knöpfe eines Lieds: oben, wie es gezeigt und gespielt wird, darunter Takt und Üben.
-   Feste Anteile, damit beim Umschalten nichts springt */
+/* Im Lied bleibt nur, was man ständig braucht: Takt, Bereich und von vorne. Alles andere liegt in
+   einem Feld hinter dem Zahnrad. Es schwebt über den Noten, deshalb springt beim Öffnen nichts */
 .takt-kurz { display: none; }
-#anhoeren { min-width: 92px; }
-#stueckschalter > * { flex-basis: 124px; }
+[data-modus^="stueck-"] header { position: relative; z-index: 4; }
+#zahnrad { justify-self: end; width: 42px; padding: 0; }
+#zahnrad svg { display: block; width: 21px; height: 21px; margin: 0 auto; stroke-width: 1.6; }
+#zahnrad[aria-expanded="true"] { color: var(--akzent-dunkel); background: var(--akzent-hell); }
+#stueckschalter {
+  position: absolute; grid-column: auto; top: calc(100% - 2px); right: max(12px, env(safe-area-inset-right)); display: grid; grid-template-columns: 1fr; justify-content: stretch; gap: 8px;
+  width: min(560px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); padding: 10px;
+  background: var(--papier); border-radius: 18px; box-shadow: 0 0 0 1px rgb(185 133 24 / .42), 0 8px 26px rgb(25 55 45 / .3);
+}
+.reihe { display: flex; gap: 6px; }
+.reihe > * { flex: 1 1 0; min-width: 0; }
+.reihe .chip { width: 100%; min-height: 42px; padding: 0 4px; }
+.reihe > .chip { width: auto; }
+.reihe .klappe:has(#ansichtwahl) { flex-grow: 1.3; }
+#korrigieren { justify-self: start; min-height: 36px; margin: -2px 0 -4px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--leise); }
+#korrigieren svg { width: 16px; height: 16px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vertical-align: -3px; }
+/* Beim Anhören steht „Stopp“ dort, wo sonst „Von vorne spielen“ steht */
+body:not(.spielt-vor, .korrigiert) #anhoeren, .spielt-vor:not(.korrigiert) #von-vorne { display: none; }
+.im-stueck:not(.korrigiert) .stand :is(#bereich-an, #von-vorne, #anhoeren) { flex: 0 0 158px; padding: 0 4px; }
 @media (orientation: portrait) and (max-width: 559px) {
-  #stueckschalter { display: grid; grid-template-columns: 1.4fr .95fr 1.05fr 1fr; gap: 5px; }
-  #stueckschalter .chip { width: 100%; padding: 0 4px; }
-  #stueckschalter .klappe svg { margin-left: 5px; }
-  /* „Bereich auswählen“ und „Von vorne spielen“ teilen sich die zweite Zeile */
-  .im-stueck:not(.korrigiert) .stand { flex-wrap: wrap; gap: 6px; padding: 4px 4px 0; }
-  .im-stueck:not(.korrigiert) .stand p { flex: 1 1 60px; }
-  .im-stueck:not(.korrigiert) :is(#bereich-an, #von-vorne) { order: 1; flex: 1 1 45%; padding: 0 4px; }
+  .im-stueck:not(.korrigiert) .stand { gap: 6px; padding: 4px 4px 0; }
+  .im-stueck:not(.korrigiert) .stand p { flex: 1 1 0; font-size: 15px; }
+  .im-stueck:not(.korrigiert) .stand :is(#bereich-an, #von-vorne, #anhoeren) { flex: 0 0 37.5%; }
   .im-stueck:not(.korrigiert) .takt-lang { display: none; }
   .im-stueck:not(.korrigiert) .takt-kurz { display: inline; }
-  [data-modus^="stueck-"]:not(.korrigiert) #meldung { top: 98px; }
-  #ergebnis { top: 94px; }
+  [data-modus^="stueck-"]:not(.korrigiert) #meldung { top: 54px; }
+  #ergebnis { top: 52px; }
 }
-@media (max-width: 359px) { #stueckschalter .chip, .im-stueck .stand .chip { font-size: 12px; } }
+@media (orientation: portrait) and (max-width: 419px) { .im-stueck .stand :is(#bereich-an, #von-vorne) svg { display: none; } }
+@media (max-width: 374px) { .reihe .chip, .im-stueck .stand .chip { font-size: 12px; } }
 
-/* Lieder im Querformat auf dem iPhone: zwei schmale Zeilen, darunter nur noch Noten oder Balken.
+/* Lieder im Querformat auf dem iPhone: eine einzige Zeile, darunter nur noch Noten oder Balken.
    Unter den Noten bleibt ein Streifen für das kleine Klavier frei. */
 @media (orientation: landscape) and (max-height: 500px) {
   #spiel { position: relative; }
-  [data-modus^="stueck-"] header { gap: 8px; padding-top: 14px; padding-bottom: 3px; }
-  [data-modus^="stueck-"]:not(.korrigiert) #titel { text-align: left; }
-  [data-modus^="stueck-"] header button { min-height: 32px; }
+  [data-modus^="stueck-"] header { gap: 8px; padding-top: 13px; padding-bottom: 5px; }
+  [data-modus^="stueck-"]:not(.korrigiert) #titel { margin-right: 470px; text-align: left; }
+  [data-modus^="stueck-"] header button { min-height: 36px; }
+  [data-modus^="stueck-"] .klappliste { max-height: calc(100dvh - 112px); overflow-y: auto; }
   [data-modus^="stueck-"] .klappliste button { min-height: 40px; }
-  [data-modus^="stueck-"] .einstellungen { gap: 5px; }
-  #stueckschalter > * { flex: none; }
-  #stueckschalter .chip { padding: 0 8px; }
-  #stueckschalter .klappe > [aria-controls="ansichtwahl"] { width: 80px; }
-  #stueckschalter .klappe > [aria-controls="stueckhand"] { width: 118px; }
-  #stueckschalter .klappe > [aria-controls="stuecktempo"] { width: 80px; }
-  #stueckschalter .klappe > [aria-controls="stueckversion"] { width: 92px; }
-  [data-modus^="stueck-"] #korrigieren { width: 32px; min-height: 32px; padding: 0 7px; }
-  [data-modus^="stueck-"]:not(.korrigiert) main { display: flex; margin-top: 36px; margin-bottom: max(4px, env(safe-area-inset-bottom)); padding: 2px 8px; }
+  [data-modus^="stueck-"] .reihe .chip { min-height: 38px; }
+  [data-modus^="stueck-"]:not(.korrigiert) main { display: flex; margin-bottom: max(4px, env(safe-area-inset-bottom)); padding: 2px 8px; }
   [data-modus^="stueck-"]:not(.korrigiert) #system { flex: 1; height: auto; }
   [data-modus^="stueck-"]:not(.korrigiert) #mini-klavier { margin: 5px -8px -4px; border-radius: 0 0 12px 12px; }
   [data-modus^="stueck-"]:not(.korrigiert) #meldung { top: 8px; }
-  [data-modus^="stueck-"]:not(.korrigiert) .mikro-zeile { top: 55px; }
+  [data-modus^="stueck-"]:not(.korrigiert) .mikro-zeile { top: 64px; }
   [data-modus^="stueck-"]:not(.korrigiert) .stand {
-    position: fixed; z-index: 1; top: calc(49px + env(safe-area-inset-top)); flex-wrap: nowrap; gap: 5px; min-height: 32px; padding: 0;
-    left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+    position: fixed; z-index: 5; top: calc(13px + env(safe-area-inset-top)); flex-wrap: nowrap; gap: 6px; min-height: 36px; padding: 0;
+    width: 462px; right: calc(max(12px, env(safe-area-inset-right)) + 50px);
   }
-  [data-modus^="stueck-"]:not(.korrigiert) .stand p { flex: 1; }
-  [data-modus^="stueck-"]:not(.korrigiert) .stand .chip { min-height: 32px; }
+  [data-modus^="stueck-"]:not(.korrigiert) .stand p { flex: 1; font-size: 15px; }
+  [data-modus^="stueck-"]:not(.korrigiert) .stand .chip { min-height: 36px; }
+  .im-stueck:not(.korrigiert) .stand :is(#bereich-an, #von-vorne, #anhoeren) { flex-basis: 150px; }
   [data-modus^="stueck-"]:not(.korrigiert) #mikro-an { min-height: 36px; padding: 0 12px; font-size: 13px; }
   .balkenansicht[data-modus^="stueck-"]:not(.korrigiert) main { margin-left: max(4px, env(safe-area-inset-left)); margin-right: max(4px, env(safe-area-inset-right)); padding: 0; background: var(--lack); border-radius: 8px; }
 }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
-  #stueckschalter .chip { padding: 0 6px; }
-  #stueckschalter .klappe > [aria-controls="stueckhand"] { width: 110px; }
-  #stueckschalter .klappe > :is([aria-controls="ansichtwahl"], [aria-controls="stuecktempo"]) { width: 72px; }
-  #stueckschalter .klappe > [aria-controls="stueckversion"] { width: 84px; }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+  .im-stueck:not(.korrigiert) .takt-lang { display: none; }
+  .im-stueck:not(.korrigiert) .takt-kurz { display: inline; }
+  [data-modus^="stueck-"]:not(.korrigiert) .stand { width: 396px; }
+  [data-modus^="stueck-"]:not(.korrigiert) #titel { margin-right: 404px; }
 }
 
 /* Das Bild auf der Startseite: ab 560 Pixeln Breite gibt es eine breitere Fassung */

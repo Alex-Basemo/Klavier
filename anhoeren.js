@@ -57,9 +57,10 @@ function tempoZeigen() {
   $("metronom").lastElementChild.textContent = metronomAn ? "An" : "Aus";
 }
 
+// Der Knopf steht bei den Einstellungen. Läuft das Lied, gibt es einen zweiten zum Anhalten in der Zeile
 function anhoerenZeigen() {
-  $("anhoeren").innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="voll" d="${anhoeren ? "M4 4h8v8H4z" : "M4.500 3v10L13 8z"}"/></svg>${anhoeren ? "Stopp" : "Anhören"}`;
-  $("anhoeren").setAttribute("aria-pressed", Boolean(anhoeren));
+  $("anhoeren").innerHTML = $("lied-anhoeren").innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="voll" d="${anhoeren ? "M4 4h8v8H4z" : "M4.500 3v10L13 8z"}"/></svg>${anhoeren ? "Stopp" : "Anhören"}`;
+  for (const id of ["anhoeren", "lied-anhoeren"]) $(id).setAttribute("aria-pressed", Boolean(anhoeren));
   $("system").classList.toggle("spielt", Boolean(anhoeren));
   document.body.classList.toggle("spielt-vor", Boolean(anhoeren)); // so lange ist das Mikrofon absichtlich aus
 }
@@ -72,7 +73,7 @@ async function anhoerenStarten() {
   tonAktivieren(); // muss direkt beim Antippen passieren
   wahlSetzen(false);
   mikrofonZeigen("aus");
-  klappen(null);
+  schalterZeigen(false);
   anhoerenZeigen();
   a.toene = toeneSammeln(stueckKlaenge).filter((t) => stueckHand === "beide" || t.hand === stueckHand);
   let nr = 0;
@@ -220,7 +221,7 @@ function anhoerenStoppen(weiter = "zurueck") {
 }
 
 document.addEventListener("DOMContentLoaded", () => { // erst dann ist app.js geladen
-  $("anhoeren").addEventListener("click", () => (anhoeren ? anhoerenStoppen() : anhoerenStarten()));
+  for (const id of ["anhoeren", "lied-anhoeren"]) $(id).addEventListener("click", () => (anhoeren ? anhoerenStoppen() : anhoerenStarten()));
   anhoerenZeigen();
   $("stuecktempo").addEventListener("click", (e) => { if (e.target.dataset.tempo) tempoSetzen(Number(e.target.dataset.tempo)); });
 });

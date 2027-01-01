@@ -352,7 +352,7 @@ function lernstandMerken(richtig) {
 }
 
 function smartZeigen() {
-  $("smart").setAttribute("aria-pressed", Boolean(smart[modus]));
+  for (const id of ["smart", "lied-smart"]) $(id).setAttribute("aria-pressed", Boolean(smart[modus]));
   $("gewusst-oeffnen").textContent = $("lied-gewusst").textContent = `Gewusst ${gewussteDinge().length}`;
 }
 
@@ -1707,7 +1707,11 @@ for (const schalter of document.querySelectorAll(".einstellungen")) schalter.add
 });
 document.addEventListener("pointerdown", (e) => { // auch wer einfach weiterspielt, schließt die Liste
   if (!e.target.closest(".einstellungen")) klappen(null);
+  if (!e.target.closest("#stueckschalter, #zahnrad")) schalterZeigen(false);
 });
+$("zahnrad").addEventListener("click", () => schalterZeigen($("stueckschalter").hidden));
+$("lied-smart").innerHTML = $("smart").innerHTML;
+$("lied-smart").addEventListener("click", () => $("smart").click());
 $("stueckhand").addEventListener("click", (e) => {
   if (!e.target.dataset.hand || e.target.dataset.hand === stueckHand) return;
   stueckHand = e.target.dataset.hand;

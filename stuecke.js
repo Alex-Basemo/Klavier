@@ -342,7 +342,7 @@ function stueckStarten() {
     const zuletzt = laden("versionen", {})[lied.key];
     stueck = { lied, fassungen };
     versionNehmen(fassungen[zuletzt] ? zuletzt : lied.versionen[0].id);
-    klappen(null);
+    schalterZeigen(false);
   }
   zugAbbrechen();
   taktgeberStoppen();
@@ -417,6 +417,13 @@ function klappen(id) {
     liste.hidden = liste.id !== id;
     liste.previousElementSibling.setAttribute("aria-expanded", !liste.hidden);
   }
+}
+
+// Alles, was man nur ab und zu braucht, liegt hinter dem Zahnrad. Wer spielt, sieht davon nichts
+function schalterZeigen(an) {
+  klappen(null);
+  $("stueckschalter").hidden = !an;
+  $("zahnrad").setAttribute("aria-expanded", an);
 }
 
 // Die zuletzt gewählte Version öffnet sich beim nächsten Mal zuerst
@@ -532,7 +539,7 @@ function gesuchterSchritt() {
 
 function schrittGehoert(ergebnis) {
   if (!gesuchterSchritt()) return;
-  if (ergebnis === "richtig" || ergebnis === "nachgeholt") klappen(null); // wer spielt, hat gewählt
+  if (ergebnis === "richtig" || ergebnis === "nachgeholt") schalterZeigen(false); // wer spielt, hat gewählt
   if (ergebnis === "richtig") return schrittWeiter("gespielt");
   if (ergebnis === "nachgeholt") {
     for (let i = 0; i < mitspiel.ueberhoert; i++) schrittWeiter("unsicher");

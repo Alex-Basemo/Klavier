@@ -107,7 +107,7 @@ function stelleWeiter(sauber) {
 function liedSmartGewechselt() {
   anhoerenStoppen("hier");
   if (zug) zugBeenden();
-  klappen(null);
+  schalterZeigen(false);
   if (smart[modus]) return stelleStarten(schritte[schrittNr].takt);
   const lief = stelleLaeuft();
   uebung = null;

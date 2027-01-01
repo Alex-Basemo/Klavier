@@ -238,6 +238,12 @@ document.addEventListener("DOMContentLoaded", () => { // erst dann ist app.js ge
   $("auswahl").addEventListener("wheel", () => cancelAnimationFrame(reihenSchwung), { passive: true });
   $("frage-nein").addEventListener("click", () => $("frage-dialog").close(""));
   $("menue-zu").addEventListener("click", () => $("menue-dialog").close());
+  // Wer neben das Fenster tippt, schließt es. Nur bei einer Frage mit Eingabe nicht, damit nichts verloren geht
+  for (const id of ["menue-dialog", "bild-dialog", "fortschritt-dialog"]) $(id).addEventListener("click", (e) => {
+    const r = $(id).getBoundingClientRect();
+    const daneben = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (e.target === $(id) && daneben) $(id).close();
+  });
   $("menue-punkte").addEventListener("click", async (e) => {
     const knopf = e.target.closest("[data-punkt]");
     if (!knopf) return;

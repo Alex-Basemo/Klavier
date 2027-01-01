@@ -121,7 +121,7 @@ const tagText = (zeit) => new Date(zeit).toLocaleDateString("de-DE", { day: "num
 function fortschrittZeigen() {
   anhoerenStoppen("hier");
   if (zug) zugBeenden();
-  klappen(null);
+  schalterZeigen(false);
   const stand = liedStand();
   $("fortschritt-was").textContent = liedAuswahl();
   $("fortschritt-zahl").innerHTML = stand ? `${KRONE}${prozentText(stand.best)}` : "";

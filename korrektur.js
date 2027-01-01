@@ -1,7 +1,7 @@
 "use strict";
 
 // ---------- Falsche Noten korrigieren ----------
-// Nur auf Wunsch über den kleinen Stift und nur bei selbst hinzugefügten Liedern. Geändert wird die
+// Nur auf Wunsch über das Zahnrad und nur bei selbst hinzugefügten Liedern. Geändert wird die
 // gewählte Version. Jede Änderung ist sofort gespeichert.
 let korrektur = null; // { vorher: Einstellungen, mikrofon, stand: ältere Fassungen, geaendert, wahl: { klang, ton } }
 
@@ -10,7 +10,7 @@ const korrigierbar = () => Boolean(stueck && [...ordnerLieder, ...eigeneLieder].
 function korrekturStarten() {
   anhoerenStoppen("hier");
   if (zug) zugBeenden();
-  klappen(null);
+  schalterZeigen(false);
   const stelle = schritte[schrittNr].beginn;
   korrektur = { vorher: { stueckHand, wiederholung }, mikrofon: ["an", "startet"].includes(mikrofon.zustand), stand: [], wahl: null };
   mikrofonStoppen();
@@ -49,7 +49,6 @@ function korrekturLeiste() {
     ausschnittZeigen();
   }
   $("korrektur").hidden = !korrektur;
-  $("korrigieren").setAttribute("aria-pressed", Boolean(korrektur));
 }
 
 function korrekturStelle(zeit) {
@@ -257,7 +256,7 @@ function korrekturZurueck() {
 }
 
 document.addEventListener("DOMContentLoaded", () => { // erst dann ist app.js geladen
-  $("korrigieren").addEventListener("click", () => (korrektur ? korrekturBeenden() : korrekturStarten()));
+  $("korrigieren").addEventListener("click", korrekturStarten);
   $("ton-tiefer").addEventListener("click", () => korrekturAendern(() => tonVerschieben(-1)));
   $("ton-hoeher").addEventListener("click", () => korrekturAendern(() => tonVerschieben(1)));
   $("ton-dazu").addEventListener("click", () => korrekturAendern(tonDazu));
