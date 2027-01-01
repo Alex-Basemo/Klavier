@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Klavier lernen</title>
+  <meta name="theme-color" content="#cfe9e0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Klavier">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="robots" content="noindex">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="designs.css">
+  <script src="design.js"></script>
+</head>
+<body>
+  <section id="start">
+    <div id="kopfbild"></div>
+    <button type="button" id="einstellungen-zu" class="zurueck" hidden><span aria-hidden="true">‹</span> Start</button>
+    <div class="kopf">
+      <h1 id="start-titel">Klavier lernen</h1>
+      <button type="button" id="profil" aria-label="Einstellungen">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="17" r="6.5"/><path d="M9.5 35c1.5-7 6.5-10 12.5-10s11 3 12.5 10z"/></svg>
+      </button>
+    </div>
+    <div id="artwahl" role="group" aria-label="Was möchtest du machen?">
+      <button type="button" data-art="spielen">Spielen</button>
+      <button type="button" data-art="ueben">Üben</button>
+    </div>
+    <div id="bereichwahl" class="segment" role="group" aria-label="Wo übst du?">
+      <button type="button" data-bereich="klavier">Am Klavier</button>
+      <button type="button" data-bereich="unterwegs">Unterwegs</button>
+    </div>
+    <div id="lied-dazu">
+      <div class="lied-zeile">
+        <input type="search" id="lied-suche" placeholder="Lied suchen" aria-label="Lied suchen, nach Titel, Komponist oder Interpret" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button type="button" id="lied-menue-auf" aria-expanded="false" aria-controls="lied-menue">Lied hinzufügen
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 4.500 6 8l3.500-3.500"/></svg>
+        </button>
+      </div>
+      <div id="lied-menue" hidden>
+        <button type="button" id="lied-waehlen"><strong>Datei laden</strong><small>MusicXML (.mxl, .musicxml oder .xml), zum Beispiel aus MuseScore</small></button>
+        <button type="button" id="video-oeffnen"><strong>Video mitlesen</strong><small>Aus einem Klaviervideo, zum Beispiel bei YouTube. Die App hört und schaut mit und schreibt die Noten.</small></button>
+        <p id="video-hinweis">Aus Klaviervideos macht die App Noten am PC mit Chrome oder Edge.</p>
+      </div>
+      <p id="lied-meldung" aria-live="polite"></p>
+      <input type="file" id="lied-datei" multiple hidden>
+    </div>
+    <div id="auswahl"></div>
+    <div id="designs" role="group" aria-label="Welches Design?" hidden></div>
+    <div id="pianos"></div>
+    <input type="file" id="sicherung-datei" accept=".json,application/json" hidden>
+  </section>
+
+  <section id="video" hidden>
+    <button type="button" id="video-zurueck" class="zurueck"><span aria-hidden="true">‹</span> Start</button>
+    <h1>Video mitlesen</h1>
+    <p id="video-meldung" class="falsch" aria-live="polite"></p>
+
+    <div id="video-anleitung">
+      <ol>
+        <li>Öffne das Video in einem anderen Tab. Lass Werbung zu Ende laufen und halte es ganz am Anfang an.</li>
+        <li>Tippe hier auf „Tab auswählen“. Nimm den Tab mit dem Video und schalte den Ton mit ein.</li>
+        <li>Spiel das Video einmal ganz ab, in normalem Tempo. Lass die Maus so lange aus dem Bild.</li>
+        <li>Komm hierher zurück und tippe auf „Fertig“.</li>
+      </ol>
+      <p>Es darf nur Klavier zu hören sein. Sind die Tasten gut zu sehen, liest die App sie mit. Sonst hört sie nur zu.</p>
+      <button type="button" id="video-los" class="haupt">Tab auswählen</button>
+    </div>
+
+    <div id="video-laeuft" hidden>
+      <div class="video-rahmen"><video id="video-bild" muted playsinline></video><div id="video-feld" hidden></div></div>
+      <p><strong id="video-zeit">0:00</strong> <span id="video-stand" aria-live="polite"></span></p>
+      <button type="button" id="video-fertig" class="haupt">Fertig</button>
+    </div>
+
+    <p id="video-rechnet" hidden></p>
+
+    <div id="video-ergebnis" hidden>
+      <p id="video-gefunden"></p>
+      <div class="video-blatt"><svg id="video-noten" role="img"></svg></div>
+      <div class="video-zeile"><span>Taktart</span>
+        <div id="video-taktart" class="segment" role="group" aria-label="Taktart">
+          <button type="button" data-takt="4/4">4/4</button>
+          <button type="button" data-takt="3/4">3/4</button>
+          <button type="button" data-takt="2/4">2/4</button>
+          <button type="button" data-takt="6/8">6/8</button>
+        </div>
+      </div>
+      <div class="video-zeile"><span>Taktstriche</span>
+        <button type="button" id="video-schieben" class="chip">Einen Schlag weiter</button>
+      </div>
+      <div class="video-zeile"><span>Notenwerte</span>
+        <div id="video-werte" class="segment" role="group" aria-label="Notenwerte">
+          <button type="button" data-faktor="0.5">Kürzer</button>
+          <button type="button" data-faktor="1">Normal</button>
+          <button type="button" data-faktor="2">Länger</button>
+        </div>
+      </div>
+      <label class="video-zeile"><span>Titel</span><input type="text" id="video-titel" maxlength="80" placeholder="Lied aus Video" autocomplete="off"></label>
+      <label class="video-zeile"><span>Von</span><input type="text" id="video-von" maxlength="80" placeholder="Komponist oder Interpret" autocomplete="off"></label>
+      <button type="button" id="video-speichern" class="haupt">Lied speichern</button>
+    </div>
+  </section>
+
+  <section id="spiel" hidden>
+  <header>
+    <button type="button" id="zurueck" class="zurueck"><span aria-hidden="true">‹</span> Start</button>
+    <h2 id="titel"></h2>
+    <button type="button" id="namen" class="chip" aria-pressed="false">Tastennamen</button>
+    <button type="button" id="korrigieren" aria-pressed="false" aria-label="Noten korrigieren" title="Noten korrigieren" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12.500 4.500l3 3M4 16l.8-3.800L13.500 3.500a1.400 1.400 0 0 1 2 0l1 1a1.400 1.400 0 0 1 0 2L7.800 15.200z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg>
+    </button>
+
+    <div id="oktavschalter" class="einstellungen">
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="oktavwahl"></button>
+        <div id="oktavwahl" class="klappliste" role="group" aria-label="Welche Oktaven?" hidden>
+          <button type="button" data-wahl="normal">Normale Oktave</button>
+          <button type="button" data-wahl="alle">Alle Oktaven</button>
+        </div>
+      </div>
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="handwahl"></button>
+        <div id="handwahl" class="klappliste" role="group" aria-label="Welche Hand?" hidden>
+          <button type="button" data-hand="random">Beide Hände</button>
+          <button type="button" data-hand="rechts">Rechte Hand</button>
+          <button type="button" data-hand="links">Linke Hand</button>
+        </div>
+      </div>
+      <button type="button" id="vorzeichen" class="chip">Vorzeichen</button>
+    </div>
+
+    <div id="tonartschalter" class="einstellungen">
+      <button type="button" id="nennen" class="chip">Tonart nennen</button>
+      <button type="button" id="tonartnoten" class="chip">Noten zeigen</button>
+    </div>
+
+    <div id="akkordschalter" class="einstellungen">
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="akkordaufgabe"></button>
+        <div id="akkordaufgabe" class="klappliste" role="group" aria-label="Aufgabe" hidden>
+          <button type="button" data-aufgabe="noten">Noten lesen</button>
+          <button type="button" data-aufgabe="name">Name lesen</button>
+        </div>
+      </div>
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="akkordwahl"></button>
+        <div id="akkordwahl" class="klappliste" role="group" aria-label="Welche Akkorde?" hidden>
+          <button type="button" data-wahl="leicht">Leichte Akkorde</button>
+          <button type="button" data-wahl="alle">Alle Akkorde</button>
+        </div>
+      </div>
+      <button type="button" id="akkord-nennen" class="chip">Nennen</button>
+      <button type="button" id="akkord-noten" class="chip">Noten zeigen</button>
+      <button type="button" id="akkord-umkehrungen" class="chip">Umkehrungen</button>
+    </div>
+    <div id="stueckschalter" class="einstellungen">
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="ansichtwahl"></button>
+        <div id="ansichtwahl" class="klappliste" role="group" aria-label="Noten oder fallende Balken?" hidden>
+          <button type="button" data-ansicht="noten">Noten</button>
+          <button type="button" data-ansicht="balken">Balken</button>
+        </div>
+      </div>
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="stueckhand"></button>
+        <div id="stueckhand" class="klappliste" role="group" aria-label="Welche Hand?" hidden>
+          <button type="button" data-hand="beide">Beide Hände</button>
+          <button type="button" data-hand="rechts">Rechte Hand</button>
+          <button type="button" data-hand="links">Linke Hand</button>
+        </div>
+      </div>
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="stuecktempo"></button>
+        <div id="stuecktempo" class="klappliste" role="group" aria-label="Tempo und Metronom" hidden>
+          <button type="button" data-tempo="100">100 %</button>
+          <button type="button" data-tempo="90">90 %</button>
+          <button type="button" data-tempo="75">75 %</button>
+          <button type="button" data-tempo="60">60 %</button>
+          <button type="button" data-tempo="50">50 %</button>
+          <button type="button" id="metronom" aria-pressed="false">Metronom <small></small></button>
+        </div>
+      </div>
+      <button type="button" id="notennamen" class="chip" aria-pressed="false">Tonnamen</button>
+      <div class="klappe">
+        <button type="button" class="chip" aria-expanded="false" aria-controls="stueckversion"></button>
+        <div id="stueckversion" class="klappliste" role="group" aria-label="Welche Version?" hidden></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="stand" id="stand">
+      <p>
+        <strong id="stand-text">0/0 richtig</strong>
+        <button type="button" id="fortschritt"></button>
+      </p>
+      <button type="button" id="smart" class="chip"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="voll" d="M7 2l1.500 4L12.500 7.500 8.500 9 7 13 5.500 9 1.500 7.500 5.500 6zM13 1.500l.6 1.400 1.400.6-1.400.6-.6 1.400-.6-1.400L11 3.500l1.400-.6z"/></svg>Smart</button>
+      <button type="button" id="gewusst-oeffnen" class="chip">Gewusst 0</button>
+      <button type="button" id="bereich-an" class="chip" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 3v10M14.500 3v10M4.500 8h7M6.300 6L4.300 8l2 2M9.700 6l2 2-2 2"/></svg>Bereich auswählen</button>
+      <button type="button" id="von-vorne" class="chip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10"/><path class="voll" d="M13 3v10L5.500 8z"/></svg>Von vorne spielen</button>
+      <button type="button" id="ueberspringen" class="chip">Überspringen</button>
+      <button type="button" id="anhoeren" class="chip" aria-pressed="false"></button>
+    </div>
+    <svg id="system" viewBox="0 -16 170 116" role="img" aria-label="Notensystem mit Violinschlüssel"></svg>
+    <canvas id="fallbild" aria-label="Fallende Balken"></canvas>
+    <p id="einzaehler" aria-hidden="true"></p>
+    <p id="meldung" aria-live="polite"></p>
+    <div id="ergebnis" role="status" hidden></div>
+    <svg id="mini-klavier" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="antworten" role="group" aria-label="Antworten" hidden></div>
+  </main>
+
+  <div class="klavier">
+    <div class="lage">
+      <svg id="lage-bild" viewBox="0 0 520 10" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <div id="tasten" role="group" aria-label="Klaviertastatur"></div>
+  </div>
+
+  <!-- Nur bei Übungen am echten Klavier -->
+  <div id="mikro">
+    <div id="korrektur" role="group" aria-label="Noten korrigieren" hidden>
+      <button type="button" id="ton-tiefer">Tiefer</button>
+      <button type="button" id="ton-hoeher">Höher</button>
+      <button type="button" id="ton-dazu">Ton dazu</button>
+      <button type="button" id="ton-weg">Löschen</button>
+      <button type="button" id="ton-zurueck">Rückgängig</button>
+      <button type="button" id="ton-frage">Nächstes ?</button>
+      <button type="button" id="ton-fertig">Fertig</button>
+    </div>
+    <div class="mikro-zeile">
+      <span id="mikro-pegel" aria-hidden="true"></span>
+      <p id="mikro-text"></p>
+      <button type="button" id="mikro-an">Mikrofon einschalten</button>
+    </div>
+  </div>
+  </section>
+
+  <section id="gewusst" hidden>
+    <header>
+      <button type="button" id="gewusst-zurueck" class="zurueck"><span aria-hidden="true">‹</span> Zurück</button>
+    </header>
+    <h2 id="gewusst-titel"></h2>
+    <p id="gewusst-anzahl"></p>
+    <ul id="gewusst-liste"></ul>
+    <div class="gewusst-knoepfe">
+      <button type="button" id="alles-zurueck">Alles wieder üben</button>
+    </div>
+  </section>
+
+  <input type="file" id="version-datei" hidden>
+  <dialog id="frage-dialog" aria-labelledby="frage-text">
+    <form method="dialog">
+      <h2 id="frage-text"></h2>
+      <input type="text" id="frage-feld" autocomplete="off">
+      <div>
+        <button type="button" id="frage-nein">Abbrechen</button>
+        <button type="submit" id="frage-ja" value="ja"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="menue-dialog" aria-labelledby="menue-titel">
+    <h2 id="menue-titel"></h2>
+    <div id="menue-punkte"></div>
+    <button type="button" id="menue-zu">Fertig</button>
+  </dialog>
+  <dialog id="fortschritt-dialog" aria-labelledby="fortschritt-titel">
+    <div class="fortschritt-kopf">
+      <h2 id="fortschritt-titel">Highscore</h2>
+      <p id="fortschritt-was"></p>
+      <p class="fortschritt-gross"><strong id="fortschritt-zahl"></strong></p>
+      <p id="fortschritt-stellen"></p>
+      <p id="haken-text"></p>
+    </div>
+    <div>
+      <div id="fortschritt-verlauf"></div>
+      <p id="fortschritt-tag" aria-live="polite"></p>
+    </div>
+    <div class="fortschritt-knoepfe">
+      <button type="button" id="lied-gewusst">Gewusst 0</button>
+      <button type="button" id="fortschritt-zu">Fertig</button>
+    </div>
+  </dialog>
+  <dialog id="bild-dialog" aria-labelledby="bild-titel">
+    <h2 id="bild-titel"></h2>
+    <form id="bild-form">
+      <input type="search" id="bild-suche" aria-label="Wonach suchen?" placeholder="Titel und Interpret" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button type="submit">Suchen</button>
+    </form>
+    <p id="bild-meldung" aria-live="polite"></p>
+    <div id="bild-liste"></div>
+    <button type="button" id="bild-zu">Abbrechen</button>
+  </dialog>
+  <script src="mikrofon.js"></script>
+  <script src="mehrklang.js"></script>
+  <script src="piano.js"></script>
+  <script src="lieder.js"></script>
+  <script src="liedordner.js"></script>
+  <script src="liedimport.js"></script>
+  <script src="notenwerte.js"></script>
+  <script src="notenblatt.js"></script>
+  <script src="stuecke.js"></script>
+  <script src="fortschritt.js"></script>
+  <script src="liedsmart.js"></script>
+  <script src="kategorien.js"></script>
+  <script src="bilder.js"></script>
+  <script src="metronom.js"></script>
+  <script src="anhoeren.js"></script>
+  <script src="korrektur.js"></script>
+  <script src="fallansicht.js"></script>
+  <script src="tonhoeren.js"></script>
+  <script src="balken.js"></script>
+  <script src="tastensehen.js"></script>
+  <script src="mitschrift.js"></script>
+  <script src="video.js"></script>
+  <script src="speicher.js"></script>
+  <script src="sicherung.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

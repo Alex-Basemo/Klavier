@@ -1,0 +1,8 @@
+Salamander Grand Piano (Aufnahmen eines Yamaha C5)
+Urheber: Alexander Holm
+Lizenz: Creative Commons Namensnennung 3.0 (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Verwendet wird ein Auszug als MP3-Dateien aus dem Projekt Tone.js:
+https://github.com/Tonejs/audio/tree/master/salamander
+Die App spielt Zwischentöne durch Ändern der Tonhöhe ab.

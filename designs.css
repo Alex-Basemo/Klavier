@@ -1,0 +1,103 @@
+/* Die acht Designs. Vier Jahreszeiten und vier Magie-Bilder, jedes mit eigenem Motiv.
+   "wald" ist der Standard, er steht oben in style.css. Das Bild dazu liegt im Ordner "designs". */
+
+:root {
+  --kopf: url("designs/wald.svg");
+  --kopf-breit: url("designs/wald-breit.svg");
+  --blatt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Cpath d='M0 0C3-7 10-8 14-3C10 4 5 5 0 0zM0 0C-3 7-10 8-14 3C-10-4-5-5 0 0z'/%3E%3Ccircle r='2.6'/%3E%3C/svg%3E");
+  --flocke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Cpath d='M0-6.5V6.5M-5.6-3.2L5.6 3.2M-5.6 3.2L5.6-3.2M-2-5.5L0-3.6L2-5.5M-2 5.5L0 3.6L2 5.5' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle r='2.6'/%3E%3C/svg%3E");
+  --sonne: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Ccircle r='3.7'/%3E%3Cpath d='M0-6.8V-5M0 5V6.8M-6.8 0H-5M5 0H6.8M-4.8-4.8L-3.6-3.6M3.6 3.6L4.8 4.8M-4.8 4.8L-3.6 3.6M3.6-3.6L4.8-4.8' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --bluete: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Ccircle cy='-3.9' r='2.7'/%3E%3Ccircle cx='3.7' cy='-1.2' r='2.7'/%3E%3Ccircle cx='2.3' cy='3.2' r='2.7'/%3E%3Ccircle cx='-2.3' cy='3.2' r='2.7'/%3E%3Ccircle cx='-3.7' cy='-1.2' r='2.7'/%3E%3Ccircle r='2.5'/%3E%3C/svg%3E");
+  --stern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Cpath d='M0-7Q.9-.9 7 0Q.9.9 0 7Q-.9.9-7 0Q-.9-.9 0-7zM10-2.5Q10.3-.3 12.5 0Q10.3.3 10 2.5Q9.7.3 7.5 0Q9.7-.3 10-2.5zM-10-2.5Q-9.7-.3-7.5 0Q-9.7.3-10 2.5Q-10.3.3-12.5 0Q-10.3-.3-10-2.5z'/%3E%3C/svg%3E");
+  --kolben: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Cpath d='M-2.2-7H2.2V-5.4H1.5V-2.6A4.9 4.9 0 1 1-1.5-2.6V-5.4H-2.2z'/%3E%3C/svg%3E");
+  --rune: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -7 28 14'%3E%3Cpath d='M0-7L7 0L0 7L-7 0zM0-3.4L-3.4 0L0 3.4L3.4 0z' fill-rule='evenodd'/%3E%3Ccircle r='1.9'/%3E%3C/svg%3E");
+  --zier: var(--blatt);
+}
+
+:root[data-design="fruehling"] {
+  --kopf: url("designs/fruehling.svg"); --kopf-breit: url("designs/fruehling-breit.svg"); --zier: var(--bluete);
+  --himmel: #b9e1f4; --grund: #f5f9e8; --papier: #fffffa; --tinte: #24361a; --leise: #54684a;
+  --linie: #cbdcb2; --mulde: #e4efd0; --druck: #d8e7bf; --lack: #171f12; --kachel: #e6f0d4; --marke: #dff0b8;
+  --akzent: #4a7a14; --akzent-text: #437010; --akzent-hell: #d3ecab; --akzent-dunkel: #2b4a08;
+  --buehne: #1d2c17; --bahn: #121d0d; --spur: #2a3e22; --spur-c: #456038; --takt: #567248; --takt-zahl: #b5cba4; --kante: #41523a;
+}
+:root[data-design="sommer"] {
+  --kopf: url("designs/sommer.svg"); --kopf-breit: url("designs/sommer-breit.svg"); --zier: var(--sonne);
+  --himmel: #8accf1; --grund: #fdf6e0; --papier: #fffdf6; --tinte: #3a2c15; --leise: #6b5b3e;
+  --linie: #e2d2a8; --mulde: #f1e5c5; --druck: #ead9b0; --lack: #211a10; --kachel: #f3e7c9; --marke: #fbe5a8;
+  --akzent: #8a5f0e; --akzent-text: #80570b; --akzent-hell: #f6dc9c; --akzent-dunkel: #583b05;
+  --buehne: #2e2514; --bahn: #1f180c; --spur: #41351f; --spur-c: #62512f; --takt: #75623d; --takt-zahl: #d2bf94; --kante: #544832;
+}
+:root[data-design="herbst"] {
+  --kopf: url("designs/herbst.svg"); --kopf-breit: url("designs/herbst-breit.svg"); --zier: var(--blatt);
+  --himmel: #f3d9a8; --grund: #faf4e6; --papier: #fffdf7; --tinte: #3b2618; --leise: #6f5844;
+  --linie: #e0cfae; --mulde: #f0e3c8; --druck: #ead9b6; --lack: #221812; --kachel: #f2e5ca; --marke: #f9dfb0;
+  --akzent: #a8481c; --akzent-text: #a1431a; --akzent-hell: #f8d6ad; --akzent-dunkel: #6a2b0d;
+  --buehne: #2f1f16; --bahn: #1f130d; --spur: #422d20; --spur-c: #63472f; --takt: #745640; --takt-zahl: #d0b596; --kante: #55402f;
+}
+:root[data-design="winter"] {
+  --kopf: url("designs/winter.svg"); --kopf-breit: url("designs/winter-breit.svg"); --zier: var(--flocke);
+  --himmel: #bcd6ec; --grund: #f1f6fa; --papier: #fdfeff; --tinte: #1d3345; --leise: #4f6676;
+  --linie: #c3d4e0; --mulde: #dde8f0; --druck: #cfdfea; --lack: #141d26; --kachel: #e1ebf2; --marke: #cfe5f5; --gold: #a67c1e;
+  --akzent: #2b6a99; --akzent-text: #286391; --akzent-hell: #c5e0f2; --akzent-dunkel: #133f60;
+  --buehne: #15293a; --bahn: #0d1b28; --spur: #20394d; --spur-c: #38566d; --takt: #4a6a82; --takt-zahl: #a9c2d3; --kante: #3c4d5b;
+}
+:root[data-design="tor"] {
+  --kopf: url("designs/tor.svg"); --kopf-breit: url("designs/tor-breit.svg"); --zier: var(--rune);
+  --himmel: #a9cfd3; --grund: #f2f6ec; --papier: #fffffa; --tinte: #173840; --leise: #4b666c;
+  --linie: #c2d5d2; --mulde: #dbe9e6; --druck: #cbe0dd; --lack: #112024; --kachel: #dcebe9; --marke: #c9ebe8;
+  --akzent: #15707c; --akzent-text: #136874; --akzent-hell: #b9e3e3; --akzent-dunkel: #0b444d;
+  --buehne: #0f2f38; --bahn: #091f26; --spur: #184049; --spur-c: #2f5d67; --takt: #43737e; --takt-zahl: #a0c6cc; --kante: #37505a;
+}
+
+/* Die zwei dunklen: Drumherum ist Nacht, Noten und Aufgaben stehen weiter auf hellem Papier.
+   --g-…: auf dunklem Grund, --h-…: auf hellem Papier */
+:root[data-design="turm"] {
+  --kopf: url("designs/turm.svg"); --kopf-breit: url("designs/turm-breit.svg"); --zier: var(--stern);
+  --himmel: #151a41; --grund: #161a38; --lack: #0e1126; --gold: #d9ad48; --kachel: #e3e3f4; --marke: #d9defc;
+  --g-papier: #272c56; --g-tinte: #edeefb; --g-leise: #b4b8dc; --g-linie: #454b8299; --g-mulde: #1f2449; --g-druck: #383f73;
+  --g-akzent-text: #8ee0f7; --h-papier: #fcfcff; --h-tinte: #20244a; --h-leise: #565b83; --h-linie: #cdd0e6; --h-mulde: #e6e7f5; --h-druck: #d7d9ee;
+  --h-akzent-text: #4a45a8; --akzent: #5a54c4; --akzent-hell: #d6d6fa; --akzent-dunkel: #2f2b80;
+  --buehne: #1a1f45; --bahn: #11152f; --spur: #262c5a; --spur-c: #414981; --takt: #525b96; --takt-zahl: #adb5e2; --kante: #41476e;
+}
+:root[data-design="labor"] {
+  --kopf: url("designs/labor.svg"); --kopf-breit: url("designs/labor-breit.svg"); --zier: var(--kolben);
+  --himmel: #4a3427; --grund: #211712; --lack: #150e0a; --gold: #dba03c; --kachel: #f1e0d2; --marke: #fbd9b4;
+  --g-papier: #38281f; --g-tinte: #f7ebe3; --g-leise: #cbb2a6; --g-linie: #5a413899; --g-mulde: #2d2019; --g-druck: #4d382b;
+  --g-akzent-text: #ffb673; --h-papier: #fffaf3; --h-tinte: #38211a; --h-leise: #6f554a; --h-linie: #e2cdbd; --h-mulde: #f3e2d3; --h-druck: #ecd4c1;
+  --h-akzent-text: #a33d16; --akzent: #a24f16; --akzent-hell: #fbd0ae; --akzent-dunkel: #6c270b;
+  --buehne: #2b1e17; --bahn: #1a120d; --spur: #3e2d23; --spur-c: #614838; --takt: #775046; --takt-zahl: #d6b0a0; --kante: #574039;
+}
+:root:is([data-design="turm"], [data-design="labor"]) {
+  color-scheme: dark;
+  --papier: var(--g-papier); --tinte: var(--g-tinte); --leise: var(--g-leise); --linie: var(--g-linie);
+  --mulde: var(--g-mulde); --druck: var(--g-druck); --akzent-text: var(--g-akzent-text);
+  --richtig: #86d9a2; --falsch: #ff9f94;
+  --schatten: 0 8px 20px rgba(0, 0, 0, .45);
+}
+:is([data-design="turm"], [data-design="labor"]) :is(main, .klavier, #gewusst-liste li, .video-blatt) {
+  color-scheme: light;
+  --papier: var(--h-papier); --tinte: var(--h-tinte); --leise: var(--h-leise); --linie: var(--h-linie);
+  --mulde: var(--h-mulde); --druck: var(--h-druck); --akzent-text: var(--h-akzent-text);
+  --richtig: #2f7a4f; --falsch: #b3261e;
+  color: var(--tinte);
+}
+/* Im Querformat rücken Takt und Knöpfe eines Lieds aus dem Blatt nach oben auf den dunklen Grund */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is([data-design="turm"], [data-design="labor"]) [data-modus^="stueck-"]:not(.korrigiert) .stand {
+    --papier: var(--g-papier); --tinte: var(--g-tinte); --leise: var(--g-leise); --mulde: var(--g-mulde);
+    color: var(--tinte);
+  }
+}
+
+/* Auswahl in den Einstellungen */
+#designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; margin-top: 14px; }
+@media (min-width: 760px) { #designs { grid-template-columns: repeat(4, 1fr); } }
+#designs button { position: relative; padding: 0; text-align: left; border-radius: 20px; }
+#designs img { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 0 0 1px var(--linie), var(--schatten); }
+#designs [aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--grund), 0 0 0 6px var(--gold); }
+#designs strong { display: block; padding: 10px 2px 2px; font-size: 15px; font-weight: 600; }
+#designs svg { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; visibility: hidden; }
+#designs [aria-pressed="true"] svg { visibility: visible; }
+#designs circle { fill: var(--gold); }
+#designs path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
