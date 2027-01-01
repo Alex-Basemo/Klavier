@@ -3,9 +3,10 @@
 // ---------- Favoriten und Kategorien ----------
 // Die Startseite zeigt die Lieder in Reihen: zuerst die Favoriten, dann alles, was noch in keiner
 // Kategorie ist, dann die Kategorien des Nutzers. Ein Lied kann in mehreren stehen.
-// Gespeichert wird { favoriten: [Lied], liste: [{ id, name }], lieder: { Lied: [id] } },
-// Lied ist dabei der Schlüssel aus liedGruppen() in stuecke.js
-const kategorien = () => ({ favoriten: [], liste: [], lieder: {}, ...laden("kategorien", {}) });
+// Gespeichert wird { favoriten: [Lied], liste: [{ id, name }], lieder: { Lied: [id] }, namen: { Lied: Name } },
+// Lied ist dabei der Schlüssel aus liedGruppen() in stuecke.js. namen: wie der Nutzer ein Lied
+// umbenannt hat. Die Datei und der Schlüssel bleiben, sonst wären Highscore und Bild weg
+const kategorien = () => ({ favoriten: [], liste: [], lieder: {}, namen: {}, ...laden("kategorien", {}) });
 
 function kategorienAendern(aendern) {
   const k = kategorien();
@@ -34,11 +35,28 @@ function kategorieAnlegen(k, name) {
 // Nach dem Löschen eines Liedes
 function liedVergessen(key) {
   const k = kategorien();
-  if (!k.favoriten.includes(key) && !k.lieder[key]) return;
+  if (!k.favoriten.includes(key) && !k.lieder[key] && !k.namen[key]) return;
   kategorienAendern((neu) => {
     neu.favoriten = neu.favoriten.filter((x) => x !== key);
     delete neu.lieder[key];
+    delete neu.namen[key];
   });
+}
+
+// Wer das Feld leer lässt, bekommt den ursprünglichen Namen zurück
+async function liedUmbenennen(key) {
+  const lied = liedGruppen().find((g) => g.key === key);
+  if (!lied) return;
+  const name = await textFragen({ frage: "Wie soll das Lied heißen?", wert: lied.titel, hinweis: lied.urtitel, laenge: 80, pflicht: false, knopf: "Speichern" });
+  if (name === null || name === lied.titel) return;
+  kategorienAendern((k) => {
+    if (!name || name === lied.urtitel) delete k.namen[key];
+    else k.namen[key] = name;
+  });
+  liederEintragen();
+  if (stueck?.lied?.key === key) stueck.lied.titel = name || lied.urtitel; // zuletzt geöffnet, noch im Speicher
+  listeZeigen();
+  bilderSuchen(); // unter dem neuen Namen gibt es vielleicht ein Cover
 }
 
 // ---------- Reihen ----------
@@ -182,6 +200,7 @@ function liedMenueZeigen(key) {
           if (!orte.includes(id)) orte.push(id);
         });
       } },
+      { text: "Umbenennen", tun: () => liedUmbenennen(key) },
       { text: "Bild ändern", tun: () => bildWaehlen(key) },
       ...(lied.ausVideo ? [{ text: "Als Datei speichern", tun: () => liedHerunterladen(key) }] : []),
       ...(lied.eigen ? [{ text: "Lied löschen", gefahr: true, tun: () => liedLoeschen(key) }] : []),

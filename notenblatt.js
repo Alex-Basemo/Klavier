@@ -505,7 +505,7 @@ function notenblattZeichnen(bild = $("system"), laenge = 0) {
   const jeTakt = stueck.takte.map((_, i) => `<g class="takt" color="${DUNKEL}">${neutral[i]}`);
   schritte.forEach((s, i) => { jeTakt[s.takt] += `<g class="schritt" data-nr="${i}">${inhalt[i]}</g>`; });
   bild.setAttribute("viewBox", `0 ${kopf} ${breite} ${hoehe}`);
-  bild.setAttribute("aria-label", `Noten von ${stueck.titel}`);
+  bild.setAttribute("aria-label", `Noten von ${stueck.lied?.titel || stueck.titel}`);
   // Bei nur einer Hand reicht die Markierung nicht über die leere andere Zeile
   const markeOben = haende[0] === "links" ? Math.max(kopf + 2, ersteLinie - 50) : kopf + 2;
   const markeUnten = haende[haende.length - 1] === "rechts" ? Math.min(kopf + hoehe - 2, letzteLinie + 50) : kopf + hoehe - 2;

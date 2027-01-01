@@ -490,6 +490,10 @@ dialog button { min-height: 44px; padding: 0 18px; font-size: 15px; }
 #menue-punkte { max-height: calc(100dvh - 190px); margin: 0 -8px 12px; overflow-y: auto; }
 #menue-punkte button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 8px; font-size: 16px; text-align: left; border-radius: 12px; }
 #menue-punkte button:focus-visible { outline-offset: -3px; } /* außen würde die Liste den Rand abschneiden */
+@media (orientation: landscape) and (max-height: 500px) { /* damit am iPhone auch „Lied löschen“ zu sehen ist */
+  #menue-punkte { max-height: calc(100dvh - 184px); }
+  #menue-punkte button { min-height: 38px; }
+}
 #menue-punkte span { min-width: 0; overflow-wrap: anywhere; }
 #menue-punkte svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--leise); stroke-width: 1.6; }
 #menue-punkte svg path { stroke: none; }

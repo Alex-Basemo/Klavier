@@ -40,7 +40,8 @@ function liedLesen(lied) {
 // ---------- Ein Lied, mehrere Versionen ----------
 // Lieder/Greensleeves.musicxml ist das Original, Lieder/Greensleeves/Leicht.musicxml die Version
 // "Leicht" dazu. Im Browser gespeicherte Versionen nennen ihr Lied in gruppe.
-// Ergebnis: [{ key, titel, von, ordner, versionen: [{ id, name, lied }] }], das Original zuerst
+// Ergebnis: [{ key, titel, urtitel, von, ordner, versionen: [{ id, name, lied }] }], das Original zuerst.
+// urtitel: wie das Lied hieß, bevor es der Nutzer umbenannt hat
 const liedKey = (name) => encodeURIComponent(name.normalize("NFC").toLowerCase());
 // "ordner-Greensleeves%2FLeicht.musicxml" -> ["Greensleeves", "Leicht"]
 const dateiTeile = (id) => decodeURIComponent(id.slice(7)).replace(/\.[^.]*$/, "").split("/");
@@ -61,9 +62,11 @@ function liedGruppen() {
     dazu(liedKey(ordner), ordner, version, lied);
   }
   for (const lied of eigeneLieder) dazu(lied.gruppe || lied.id, lied.gruppenname || lied.titel, lied.version || null, lied);
+  const { namen } = kategorien();
   return [...gruppen.values()].map((g) => ({
     ...g,
-    titel: g.original?.titel || g.ordner,
+    titel: namen[g.key] || g.original?.titel || g.ordner,
+    urtitel: g.original?.titel || g.ordner,
     von: (g.original || g.versionen.find((v) => v.lied.von)?.lied)?.von || "",
     versionen: g.versionen.sort((a, b) => b.original - a.original || a.name.localeCompare(b.name, "de", { numeric: true })),
   }));
@@ -577,7 +580,7 @@ const liedFunktionen = () => liedGruppen().map((lied) => ({
   name: lied.titel,
   von: lied.von,
   versionen: lied.versionen.map((v) => v.id),
-  suchtext: [lied.titel, lied.von, ...lied.versionen.map((v) => v.lied.von)].filter(Boolean).join(" "),
+  suchtext: [lied.titel, lied.urtitel, lied.von, ...lied.versionen.map((v) => v.lied.von)].filter(Boolean).join(" "),
   ausVideo: lied.versionen.some((v) => v.lied.ausVideo),
   eigen: !lied.original?.rechts, // selbst hinzugefügt, also auch löschbar
   text: [sicher(lied.von), lied.versionen.length > 1 && `${lied.versionen.length} Versionen`].filter(Boolean).join(" · "),

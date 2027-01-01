@@ -323,8 +323,10 @@ ${takte.join("\n")}
 }
 
 function liedHerunterladen(key) {
-  const gepackt = liedGruppen().find((g) => g.key === key)?.versionen.find((v) => v.lied.ausVideo)?.lied;
-  if (!gepackt) return;
+  const gruppe = liedGruppen().find((g) => g.key === key);
+  const ausVideo = gruppe?.versionen.find((v) => v.lied.ausVideo)?.lied;
+  if (!ausVideo) return;
+  const gepackt = { ...ausVideo, titel: gruppe.titel };
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([liedAlsXml(liedEntpacken(gepackt))], { type: "application/vnd.recordare.musicxml+xml" }));
   a.download = `${gepackt.titel.replace(/[\\/:*?"<>|]/g, " ").trim() || "Lied"}.musicxml`;

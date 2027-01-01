@@ -55,7 +55,8 @@ async function bilderSuchen() {
       const fuer = `${lied.name} ${lied.von}`;
       const treffer = sichererTreffer(await coverSuchen(fuer), { titel: lied.name, von: lied.von });
       // Inzwischen gelöscht oder selbst ausgesucht?
-      if (FUNKTIONEN.some((f) => f.key === lied.key) && !liedbilder()[lied.key]?.selbst) bildMerken(lied.key, { url: treffer?.url || "", fuer });
+      // Ohne Treffer bleibt das bisherige Bild, zum Beispiel nach dem Umbenennen
+      if (FUNKTIONEN.some((f) => f.key === lied.key) && !liedbilder()[lied.key]?.selbst) bildMerken(lied.key, { url: treffer?.url || liedbilder()[lied.key]?.url || "", fuer });
       if (liedbilder()[lied.key]?.fuer !== fuer && !liedbilder()[lied.key]?.selbst) break; // der Speicher geht nicht
       await warten(BILDPAUSE);
     }

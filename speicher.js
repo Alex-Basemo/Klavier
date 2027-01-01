@@ -93,6 +93,7 @@ function staendeVereinen(name, ordner, hier) {
       favoriten: [...new Set(beide("favoriten"))],
       liste: [...new Map(beide("liste").map((x) => [x.id, x])).values()],
       lieder: { ...ordner.lieder, ...hier.lieder },
+      namen: { ...ordner.namen, ...hier.namen },
     };
   }
   const kennung = (x) => x.id || JSON.stringify(x);
@@ -128,7 +129,8 @@ function standUebernehmen() {
     } else if (name === "design") {
       if (wert.id === design) continue;
       designSetzen(wert.id);
-    } else if (!["kategorien", "bilder", "fortschritt"].includes(name)) ordnerVeraltet = true;
+    } else if (name === "kategorien") liederEintragen(); // darin stehen auch umbenannte Lieder
+    else if (!["bilder", "fortschritt"].includes(name)) ordnerVeraltet = true;
     neu = true;
   }
   if (neu && !modus) bereichZeigen();
